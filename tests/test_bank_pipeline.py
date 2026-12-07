@@ -133,10 +133,23 @@ def test_overrides_beat_rules_and_the_transfer_pairing(settings, statements):
 def test_a_balance_that_does_not_follow_from_the_operations_fails_the_gate(settings, statements):
     write_export(statements, "a.csv", "05/02/2026", "05/02/2026", 2491.0)
     # the later anchor ignores a -80 operation it lists: a missing or duplicated row somewhere
-    write_export(statements, "b.csv", "15/02/2026", "15/02/2026", 2491.0, extra=[row("12/02/2026", "12/02/2026", ["Prélèvement", "ENGIE S.A."], -80.0)])
+    # (a posting on the balance date itself, so the day is known to be fully listed)
+    write_export(statements, "b.csv", "15/02/2026", "15/02/2026", 2486.0, extra=[
+        row("12/02/2026", "12/02/2026", ["Prélèvement", "ENGIE S.A."], -80.0),
+        row("15/02/2026", "15/02/2026", ["Prélèvement", "NETFLIX - Netflix - 123456789 REF"], -5.0)])
     with pytest.raises(ContractViolation) as exc:
         bank.run(settings)
     assert any("balance" in (c.name or "") or "continuity" in (c.name or "") or "balance" in str(c.model or "") for c in exc.value.result.failures)
+
+
+def test_a_balance_taken_before_its_day_is_fully_listed_is_not_judged_yet(settings, statements):
+    write_export(statements, "a.csv", "05/02/2026", "05/02/2026", 2491.0)
+    # downloaded on the 15th: the balance already includes the 15th's postings, the listing stops on the 14th
+    blocks = [account_block("Compte de Dépôt", "00011111111", 2400.0, "15/02/2026", ("01/01/2026", "14/02/2026"), current_rows(
+        row("12/02/2026", "12/02/2026", ["Prélèvement", "ENGIE S.A."], -80.0))),
+        account_block("Livret A", "00033333333", 1010.0, "15/02/2026", ("01/01/2026", "14/02/2026"), livret_rows())]
+    (statements / "b.csv").write_bytes(export("15/02/2026", blocks))
+    bank.run(settings)  # moved -91 vs -80 listed: the missing -11 posted on the 15th, after the listing ended
 
 
 def test_an_account_missing_from_accounts_yaml_fails_after_the_rest_is_loaded(settings, statements):

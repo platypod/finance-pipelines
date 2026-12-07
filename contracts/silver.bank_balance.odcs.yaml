@@ -50,6 +50,6 @@ schema:
         metric: rowCount
         mustBeGreaterThan: 0
       - type: sql
-        description: between two exports of an account, the balance moved by exactly the operations booked in between
-        query: SELECT count(*) FROM (SELECT b.balance - p.balance AS moved, (SELECT coalesce(sum(t.amount), 0) FROM silver.bank_transaction t WHERE t.account = b.account AND t.booking_date > p.as_of AND t.booking_date <= b.as_of) AS ops FROM silver.bank_balance b JOIN LATERAL (SELECT pb.as_of, pb.balance FROM silver.bank_balance pb WHERE pb.account = b.account AND pb.as_of < b.as_of ORDER BY pb.as_of DESC LIMIT 1) p ON true) x WHERE abs(moved - ops) > 0.005
+        description: between two exports of an account, the balance moved by exactly the operations booked in between (checked once a later export has listed every day up to the balance date, since a balance includes the download day postings while a listing stops the day before)
+        query: SELECT count(*) FROM (SELECT b.balance - p.balance AS moved, (SELECT coalesce(sum(t.amount), 0) FROM silver.bank_transaction t WHERE t.account = b.account AND t.booking_date > p.as_of AND t.booking_date <= b.as_of) AS ops FROM silver.bank_balance b JOIN LATERAL (SELECT pb.as_of, pb.balance FROM silver.bank_balance pb WHERE pb.account = b.account AND pb.as_of < b.as_of ORDER BY pb.as_of DESC LIMIT 1) p ON true WHERE b.as_of <= (SELECT max(t.booking_date) FROM silver.bank_transaction t WHERE t.account = b.account)) x WHERE abs(moved - ops) > 0.005
         mustBe: 0

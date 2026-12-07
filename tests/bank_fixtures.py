@@ -20,14 +20,14 @@ def card(booking, merchant, purchase, amount, detail=""):
     return row(booking, booking, label, amount)
 
 
-def account_block(kind, number, balance, balance_date, period, rows, holder=None):
+def account_block(kind, number, balance, balance_date, period, rows, holder=None, first_column="Date"):
     lines = ["\n\n"]
     if holder:
         lines.append(f"{holder}\n")
     lines.append(f"{kind} carte n° {number};\n" if kind.startswith("Compte") else f"{kind} carte n° {number}\n")
     lines.append(f"Solde au {balance_date} {fmt(balance)} \n\n")
     lines.append(f"Liste des opérations du compte entre le {period[0]} et le {period[1]};\n\n")
-    lines.append("Date;Date valeur;Libellé;Débit euros;Crédit euros;\n")
+    lines.append(f"{first_column};Date valeur;Libellé;Débit euros;Crédit euros;\n")
     lines.extend(rows)
     return "".join(lines)
 

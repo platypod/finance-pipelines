@@ -6,7 +6,7 @@ One file holds several accounts (current accounts, Livret A, LDD, ...). Per acco
     <kind> carte n° <number>[;]
     Solde au dd/mm/yyyy <amount>
     Liste des opérations du compte entre le dd/mm/yyyy et le dd/mm/yyyy;
-    Date;Date valeur;Libellé;Débit euros;Crédit euros;
+    Date;Date valeur;Libellé;Débit euros;Crédit euros;      (first column is "Date d'opération" since 2026-12)
     dd/mm/yyyy;dd/mm/yyyy;"label over
     several lines";10,50;;
 
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .model import BankAccount, BankRow, ParsedBank
 
-TABLE_HEADER = re.compile(r"^Date;Date valeur;Libell[ée];D[ée]bit euros;Cr[ée]dit euros;\s*$", re.M)
+TABLE_HEADER = re.compile(r"^Date(?: d'op[ée]ration)?;Date valeur;Libell[ée];D[ée]bit euros;Cr[ée]dit euros;\s*$", re.M)
 ACCOUNT_LINE = re.compile(r"^(?P<kind>[^\n;]*?)\s*carte n°\s*(?P<number>\d+)\s*;?\s*$", re.M)
 BALANCE = re.compile(r"^Solde au (?P<date>\d{2}/\d{2}/\d{4})\s+(?P<amount>-?[\d  ]+,\d{2})", re.M)
 PERIOD = re.compile(r"entre le (?P<a>\d{2}/\d{2}/\d{4}) et le (?P<b>\d{2}/\d{2}/\d{4})")

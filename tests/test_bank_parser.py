@@ -53,6 +53,16 @@ def test_no_holder_name_or_full_account_number_is_kept(statement):
     assert "EXEMPLE" not in dumped and "00011111111" not in dumped
 
 
+def test_renamed_first_column_header_is_still_parsed(tmp_path):
+    block = account_block("Compte de Dépôt", "00011111111", 10.0, "05/02/2026", ("01/01/2026", "05/02/2026"), [
+        row("10/01/2026", "10/01/2026", ["Virement émis", "WEB ALICE LIVRET"], -5.0),
+    ], first_column="Date d'opération")
+    path = tmp_path / "CA.csv"
+    path.write_bytes(export("05/02/2026", [block]))
+    parsed = ca.parse(path)
+    assert [len(a.rows) for a in parsed.accounts] == [1]
+
+
 def test_not_a_known_export_is_none(tmp_path):
     f = tmp_path / "x.csv"
     f.write_text("a;b;c\n1;2;3\n")

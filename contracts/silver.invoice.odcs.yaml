@@ -1,0 +1,105 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:invoice
+name: invoice
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: One typed row per issued invoice (the latest file wins per invoice number).
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: invoice
+  physicalType: table
+  description: Issued invoices.
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: invoice_number
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Printed number (year + sequence).
+  - name: sequence
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Sequence within the year.
+  - name: issue_date
+    logicalType: date
+    physicalType: date
+    required: true
+    description: Invoice date.
+  - name: service_start
+    logicalType: date
+    physicalType: date
+    required: true
+    description: First day of service.
+  - name: service_end
+    logicalType: date
+    physicalType: date
+    required: true
+    description: Last day of service.
+  - name: days
+    logicalType: number
+    physicalType: numeric(6,2)
+    required: true
+    description: Days billed.
+  - name: amount_ht
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Amount excluding VAT.
+    classification: confidential
+  - name: vat_rate
+    logicalType: number
+    physicalType: numeric(5,2)
+    required: true
+    description: VAT rate, percent.
+  - name: amount_total
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Total due by the client.
+    classification: confidential
+  - name: client_name
+    logicalType: string
+    physicalType: text
+    description: Client.
+  - name: client_order_ref
+    logicalType: string
+    physicalType: text
+    description: Client order reference.
+  - name: layout
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Template.
+  - name: source_sha256
+    logicalType: string
+    physicalType: text
+    required: true
+    description: File.
+  quality:
+  - type: sql
+    description: total equals amount excluding VAT plus VAT
+    query: SELECT count(*) FROM silver.invoice WHERE abs(amount_total - amount_ht * (1 + vat_rate / 100)) > 0.01
+    mustBe: 0
+  - type: sql
+    description: service period is ordered and days are positive
+    query: SELECT count(*) FROM silver.invoice WHERE service_end < service_start OR days <= 0
+    mustBe: 0

@@ -1,0 +1,84 @@
+# GENERATED from contracts/silver.invoice.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: invoice
+  config:
+    meta:
+      data_contract: urn:platypod:finance:silver:invoice
+    materialized: table
+    contract:
+      enforced: true
+  description: Issued invoices.
+  columns:
+  - name: entity
+    data_type: text
+    description: Business alias.
+    constraints:
+    - type: not_null
+  - name: invoice_number
+    data_type: text
+    description: Printed number (year + sequence).
+    constraints:
+    - type: not_null
+  - name: sequence
+    data_type: integer
+    description: Sequence within the year.
+    constraints:
+    - type: not_null
+  - name: issue_date
+    data_type: date
+    description: Invoice date.
+    constraints:
+    - type: not_null
+  - name: service_start
+    data_type: date
+    description: First day of service.
+    constraints:
+    - type: not_null
+  - name: service_end
+    data_type: date
+    description: Last day of service.
+    constraints:
+    - type: not_null
+  - name: days
+    data_type: numeric(6,2)
+    description: Days billed.
+    constraints:
+    - type: not_null
+  - name: amount_ht
+    data_type: numeric(12,2)
+    description: Amount excluding VAT.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: vat_rate
+    data_type: numeric(5,2)
+    description: VAT rate, percent.
+    constraints:
+    - type: not_null
+  - name: amount_total
+    data_type: numeric(12,2)
+    description: Total due by the client.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: client_name
+    data_type: text
+    description: Client.
+  - name: client_order_ref
+    data_type: text
+    description: Client order reference.
+  - name: layout
+    data_type: text
+    description: Template.
+    constraints:
+    - type: not_null
+  - name: source_sha256
+    data_type: text
+    description: File.
+    constraints:
+    - type: not_null

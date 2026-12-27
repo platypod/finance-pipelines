@@ -1,0 +1,72 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:gold:business_pending
+name: business_pending
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: What is invoiced but not yet declared, and the cash it will cost (current rates).
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: gold
+schema:
+- name: business_pending
+  physicalType: table
+  description: 'One row per business: a snapshot, recomputed on every run.'
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Whose figures.
+  - name: owner
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Visibility principal.
+  - name: pending_invoices
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Invoices not yet declared.
+  - name: pending_turnover
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: Their total.
+    classification: confidential
+  - name: charge_rate
+    logicalType: number
+    physicalType: numeric(6,3)
+    description: 'Latest declared rates: contributions + CFP + versement libératoire, percent.'
+  - name: set_aside
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: Cash to keep for all pending invoices.
+    classification: confidential
+  - name: next_period
+    logicalType: date
+    physicalType: date
+    description: Month the next of them is expected to be declared.
+  - name: next_payment
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: Expected payment for that month.
+    classification: confidential
+  quality:
+  - type: sql
+    description: nothing negative
+    query: SELECT count(*) FROM gold.business_pending WHERE pending_invoices < 0 OR pending_turnover < 0 OR set_aside < 0
+    mustBe: 0

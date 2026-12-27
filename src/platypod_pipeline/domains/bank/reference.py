@@ -24,9 +24,8 @@ import yaml
 
 from ...core import db
 from ...core.config import Settings
+from ...core.ingest import LOGIN, VISIBILITY
 
-LOGIN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-VISIBILITY = re.compile(r"^(group:[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$")
 ACCOUNT_KINDS = {"current", "savings"}
 FAMILIES = {"card", "direct_debit", "transfer_in", "transfer_out", "cash", "refund", "interest", "fees", "payment", "other"}
 RULE_KEYS = {"id", "family", "direction", "label", "amount_min", "amount_max", "account", "set"}

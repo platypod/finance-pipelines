@@ -1,0 +1,92 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:bronze:business_document
+name: business_document
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: As-received record of every invoice and URSSAF declaration PDF. No IBAN, BIC, address, e-mail or SIRET is ever extracted.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: bronze
+schema:
+- name: business_document
+  physicalType: table
+  description: One row per business and distinct file content.
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias (business.yaml).
+  - name: sha256
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: SHA-256 of the file content.
+  - name: kind
+    logicalType: string
+    physicalType: text
+    required: true
+    description: invoice | urssaf | unknown.
+  - name: source_path
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Path relative to the business root.
+  - name: size_bytes
+    logicalType: integer
+    physicalType: bigint
+    required: true
+    description: File size.
+  - name: file_mtime
+    logicalType: timestamp
+    physicalType: timestamptz
+    required: true
+    description: File modification time.
+  - name: layout
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Detected layout.
+  - name: parser_version
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Parser that read it.
+  - name: status
+    logicalType: string
+    physicalType: text
+    required: true
+    description: parsed | review | unsupported.
+  - name: warnings
+    logicalType: object
+    physicalType: jsonb
+    required: true
+    description: Failed self-checks.
+  - name: data
+    logicalType: object
+    physicalType: jsonb
+    required: true
+    description: Parsed figures.
+    classification: confidential
+  - name: _run_id
+    logicalType: string
+    physicalType: uuid
+    required: true
+    description: Pipeline run that loaded the row.
+  - name: _ingested_at
+    logicalType: timestamp
+    physicalType: timestamptz
+    required: true
+    description: Load time.

@@ -1,0 +1,33 @@
+# GENERATED from contracts/silver.invoice_declaration_match.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: invoice_declaration_match
+  config:
+    meta:
+      data_contract: urn:platypod:finance:silver:invoice_declaration_match
+    materialized: table
+    contract:
+      enforced: true
+  description: One row per matched invoice; unmatched invoices are still waiting to
+    be declared.
+  columns:
+  - name: entity
+    data_type: text
+    description: Business alias.
+    constraints:
+    - type: not_null
+  - name: invoice_number
+    data_type: text
+    description: Invoice.
+    constraints:
+    - type: not_null
+  - name: declaration_period
+    data_type: date
+    description: Declared month.
+    constraints:
+    - type: not_null
+  - name: lag_months
+    data_type: integer
+    description: Months from the invoice date to the declared month.
+    constraints:
+    - type: not_null

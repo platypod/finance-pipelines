@@ -75,22 +75,29 @@ class _Builder:
         self.skipped_future = 0
 
     def add(self, name: str, unit: str, period: dt.date, value, *, owner: str, **attrs: str) -> None:
+        """One monthly sample, stamped mid-month."""
         if value is None:
             return
-        _check_owner(owner)
         if sample_time(period) > time.time_ns() - 3600 * 10**9:
             # Mimir rejects a sample stamped in the future (err-mimir-too-far-in-future) and the gateway then drops the
             # whole request: a month whose mid-month stamp has not come yet is simply not published yet.
+            _check_owner(owner)
             self.skipped_future += 1
             return
+        self.add_at(name, unit, sample_time(period), value, owner=owner, **attrs)
+
+    def add_at(self, name: str, unit: str, time_ns: int, value, *, owner: str, **attrs: str) -> None:
+        if value is None:
+            return
+        _check_owner(owner)
         metric = self.metrics.get(name)
         if metric is None:
             metric = self.scope.metrics.add()
             metric.name, metric.unit = name, unit
             self.metrics[name] = metric
         dp = metric.gauge.data_points.add()
-        dp.time_unix_nano = sample_time(period)
-        dp.as_double = float(value if not isinstance(value, Decimal) else float(value))
+        dp.time_unix_nano = time_ns
+        dp.as_double = float(value)
         dp.attributes.append(_kv("owner", owner))
         for k, v in attrs.items():
             dp.attributes.append(_kv(k, v))

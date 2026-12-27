@@ -1,0 +1,110 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:urssaf_declaration
+name: urssaf_declaration
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: One row per declared month (the latest file wins).
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: urssaf_declaration
+  physicalType: table
+  description: Monthly URSSAF turnover declarations.
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: period
+    logicalType: date
+    physicalType: date
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: First day of the declared month.
+  - name: turnover
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Declared turnover (whole euros).
+    classification: confidential
+  - name: contributions
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Social contributions.
+    classification: confidential
+  - name: cfp
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Professional training contribution.
+    classification: confidential
+  - name: vl_tax
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Versement libératoire of income tax (0 if not opted).
+    classification: confidential
+  - name: total_due
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Total due.
+    classification: confidential
+  - name: paid_amount
+    logicalType: number
+    physicalType: numeric(12,2)
+    description: Amount paid.
+    classification: confidential
+  - name: payment_date
+    logicalType: date
+    physicalType: date
+    description: Payment date.
+  - name: payment_mode
+    logicalType: string
+    physicalType: text
+    description: Payment mode.
+  - name: channel
+    logicalType: string
+    physicalType: text
+    description: Where it was filed (récapitulatif).
+  - name: declared_on
+    logicalType: date
+    physicalType: date
+    description: Filing date (accusé).
+  - name: due_date
+    logicalType: date
+    physicalType: date
+    description: Deadline (accusé).
+  - name: layout
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Template.
+  - name: source_sha256
+    logicalType: string
+    physicalType: text
+    required: true
+    description: File.
+  quality:
+  - type: sql
+    description: contributions + CFP + versement libératoire is the total due
+    query: SELECT count(*) FROM silver.urssaf_declaration WHERE contributions + cfp + vl_tax <> total_due
+    mustBe: 0
+  - type: sql
+    description: what was paid is what was due
+    query: SELECT count(*) FROM silver.urssaf_declaration WHERE paid_amount IS NOT NULL AND paid_amount <> total_due
+    mustBe: 0

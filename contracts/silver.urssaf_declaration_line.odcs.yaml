@@ -1,0 +1,86 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:urssaf_declaration_line
+name: urssaf_declaration_line
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: Declaration detail per activity, with the rates printed on it.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: urssaf_declaration_line
+  physicalType: table
+  description: Lines of each declaration.
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: period
+    logicalType: date
+    physicalType: date
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Declared month.
+  - name: activity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 3
+    description: bnc | bic_sales | bic_services | lmtc.
+  - name: turnover
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Turnover.
+    classification: confidential
+  - name: contributions
+    logicalType: number
+    physicalType: numeric(12,2)
+    description: Social contributions.
+    classification: confidential
+  - name: cfp
+    logicalType: number
+    physicalType: numeric(12,2)
+    description: Training contribution.
+    classification: confidential
+  - name: vl_tax
+    logicalType: number
+    physicalType: numeric(12,2)
+    description: Versement libératoire.
+    classification: confidential
+  - name: contributions_rate
+    logicalType: number
+    physicalType: numeric(6,3)
+    description: Percent.
+  - name: cfp_rate
+    logicalType: number
+    physicalType: numeric(6,3)
+    description: Percent.
+  - name: vl_rate
+    logicalType: number
+    physicalType: numeric(6,3)
+    description: Percent.
+  quality:
+  - type: sql
+    description: lines add up to the declared turnover
+    query: SELECT count(*) FROM silver.urssaf_declaration d WHERE d.turnover <> coalesce((SELECT sum(l.turnover) FROM silver.urssaf_declaration_line l WHERE l.entity = d.entity AND l.period = d.period),
+      0)
+    mustBe: 0
+  - type: sql
+    description: contributions match the printed rate within one euro
+    query: SELECT count(*) FROM silver.urssaf_declaration_line WHERE contributions_rate IS NOT NULL AND abs(turnover * contributions_rate / 100 - contributions) > 1
+    mustBe: 0

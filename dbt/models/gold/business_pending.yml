@@ -1,0 +1,58 @@
+# GENERATED from contracts/gold.business_pending.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: business_pending
+  config:
+    meta:
+      data_contract: urn:platypod:finance:gold:business_pending
+    materialized: table
+    contract:
+      enforced: true
+  description: 'One row per business: a snapshot, recomputed on every run.'
+  columns:
+  - name: entity
+    data_type: text
+    description: Business alias.
+    constraints:
+    - type: not_null
+    - type: unique
+  - name: person
+    data_type: text
+    description: Whose figures.
+    constraints:
+    - type: not_null
+  - name: owner
+    data_type: text
+    description: Visibility principal.
+    constraints:
+    - type: not_null
+  - name: pending_invoices
+    data_type: integer
+    description: Invoices not yet declared.
+    constraints:
+    - type: not_null
+  - name: pending_turnover
+    data_type: numeric(14,2)
+    description: Their total.
+    config:
+      meta:
+        classification: confidential
+  - name: charge_rate
+    data_type: numeric(6,3)
+    description: "Latest declared rates: contributions + CFP + versement lib\xE9ratoire,\
+      \ percent."
+  - name: set_aside
+    data_type: numeric(14,2)
+    description: Cash to keep for all pending invoices.
+    config:
+      meta:
+        classification: confidential
+  - name: next_period
+    data_type: date
+    description: Month the next of them is expected to be declared.
+  - name: next_payment
+    data_type: numeric(14,2)
+    description: Expected payment for that month.
+    config:
+      meta:
+        classification: confidential

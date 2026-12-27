@@ -1,0 +1,55 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:invoice_declaration_match
+name: invoice_declaration_match
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: Which declaration (cash basis) each invoice was declared in.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: invoice_declaration_match
+  physicalType: table
+  description: One row per matched invoice; unmatched invoices are still waiting to be declared.
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: invoice_number
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Invoice.
+  - name: declaration_period
+    logicalType: date
+    physicalType: date
+    required: true
+    description: Declared month.
+  - name: lag_months
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Months from the invoice date to the declared month.
+  quality:
+  - type: sql
+    description: a declaration is matched to one invoice at most
+    query: SELECT count(*) FROM (SELECT entity, declaration_period FROM silver.invoice_declaration_match GROUP BY 1, 2 HAVING count(*) > 1) t
+    mustBe: 0
+  - type: sql
+    description: an invoice is declared within six months of its date
+    query: SELECT count(*) FROM silver.invoice_declaration_match WHERE lag_months < 0 OR lag_months > 6
+    mustBe: 0

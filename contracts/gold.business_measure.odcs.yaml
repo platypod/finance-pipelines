@@ -1,0 +1,79 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:gold:business_measure
+name: business_measure
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: Monthly business figures, as the month, the calendar year to date and the rolling 12 months.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: gold
+schema:
+- name: business_measure
+  physicalType: table
+  description: 'One row per month, measure, person and owner. Only months with data: an absent month is unknown, not zero.'
+  properties:
+  - name: period
+    logicalType: date
+    physicalType: date
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: 'Month: of service for invoiced figures, of declaration for URSSAF figures.'
+  - name: measure
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: invoiced_ht | days_worked | daily_rate | turnover_declared | urssaf_contributions | urssaf_cfp | income_tax_vl | urssaf_total | net_after_charges | effective_charge_rate | payment_lag.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 3
+    description: Whose figures.
+  - name: owner
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 4
+    description: Visibility principal (metrics owner label).
+  - name: value
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: For the month.
+    classification: confidential
+  - name: ytd_value
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: Calendar year to date; NULL for ratios.
+    classification: confidential
+  - name: r12_value
+    logicalType: number
+    physicalType: numeric(14,2)
+    description: Rolling 12 months; NULL for ratios and until 12 months of history.
+    classification: confidential
+  quality:
+  - type: library
+    metric: rowCount
+    mustBeGreaterThan: 0
+  - type: sql
+    description: invoiced totals equal the invoices
+    query: SELECT CASE WHEN abs(coalesce((SELECT sum(value) FROM gold.business_measure WHERE measure = 'invoiced_ht'), 0) - coalesce((SELECT sum(amount_ht) FROM silver.invoice), 0)) > 0.01 THEN 1 ELSE 0
+      END
+    mustBe: 0
+  - type: sql
+    description: URSSAF totals equal the declarations
+    query: SELECT CASE WHEN abs(coalesce((SELECT sum(value) FROM gold.business_measure WHERE measure = 'urssaf_total'), 0) - coalesce((SELECT sum(total_due) FROM silver.urssaf_declaration), 0)) > 0.01 THEN
+      1 ELSE 0 END
+    mustBe: 0

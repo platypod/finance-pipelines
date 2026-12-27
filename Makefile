@@ -16,7 +16,7 @@ export FINANCE_PG_INGEST_PASSWORD ?= i
 export FINANCE_PG_TRANSFORM_USER ?= finance_transform
 export FINANCE_PG_TRANSFORM_PASSWORD ?= t
 
-.PHONY: help install generate check lint test test-integration pg-up pg-down image sync-payslips sync-bank
+.PHONY: help install generate check lint test test-integration pg-up pg-down image sync-payslips sync-bank sync-business
 help:
 	@grep -E '^[a-z-]+:' Makefile | cut -d: -f1 | tr '\n' ' '; echo
 
@@ -72,3 +72,13 @@ sync-bank:                     ## mirror new statements + accounts.yaml/rules.ya
 	find $(BANK_DST) -name '._*' -delete
 	find $(BANK_DST) -type d -exec chmod 755 {} +
 	find $(BANK_DST) -type f -exec chmod 644 {} +
+
+# Micro-entrepreneur documents, mirrored like the payslips. One folder per business under BUSINESS_DST (named after
+# `folder:` in business.yaml, which lives at BUSINESS_DST/business.yaml and is edited there, not synced).
+BUSINESS_PERSON ?=
+BUSINESS_SRC ?= $(HOME)/nfs/homes/$(BUSINESS_PERSON)/revenus/
+BUSINESS_DST ?= $(HOME)/nfs/kubernetes/apps/finance/business/
+sync-business:                 ## mirror new invoices / URSSAF PDFs to where the cluster reads them (add-only)
+	@test -n "$(BUSINESS_PERSON)" || { echo "usage: make sync-business BUSINESS_PERSON=<login>"; exit 1; }
+	mkdir -p $(BUSINESS_DST)$(BUSINESS_PERSON)
+	rsync -rt --exclude '._*' --exclude '@eaDir' --exclude '.DS_Store' --itemize-changes $(BUSINESS_SRC) $(BUSINESS_DST)$(BUSINESS_PERSON)/

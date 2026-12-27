@@ -1,0 +1,54 @@
+# GENERATED from contracts/gold.business_measure.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: business_measure
+  config:
+    meta:
+      data_contract: urn:platypod:finance:gold:business_measure
+    materialized: table
+    contract:
+      enforced: true
+  description: 'One row per month, measure, person and owner. Only months with data:
+    an absent month is unknown, not zero.'
+  columns:
+  - name: period
+    data_type: date
+    description: 'Month: of service for invoiced figures, of declaration for URSSAF
+      figures.'
+    constraints:
+    - type: not_null
+  - name: measure
+    data_type: text
+    description: invoiced_ht | days_worked | daily_rate | turnover_declared | urssaf_contributions
+      | urssaf_cfp | income_tax_vl | urssaf_total | net_after_charges | effective_charge_rate
+      | payment_lag.
+    constraints:
+    - type: not_null
+  - name: person
+    data_type: text
+    description: Whose figures.
+    constraints:
+    - type: not_null
+  - name: owner
+    data_type: text
+    description: Visibility principal (metrics owner label).
+    constraints:
+    - type: not_null
+  - name: value
+    data_type: numeric(14,2)
+    description: For the month.
+    config:
+      meta:
+        classification: confidential
+  - name: ytd_value
+    data_type: numeric(14,2)
+    description: Calendar year to date; NULL for ratios.
+    config:
+      meta:
+        classification: confidential
+  - name: r12_value
+    data_type: numeric(14,2)
+    description: Rolling 12 months; NULL for ratios and until 12 months of history.
+    config:
+      meta:
+        classification: confidential

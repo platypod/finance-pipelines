@@ -1,0 +1,39 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:business_entity
+name: business_entity
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: 'The businesses of business.yaml: whose figures they are and who may see them.'
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: business_entity
+  physicalType: table
+  description: Reference table, replaced on every run.
+  properties:
+  - name: alias
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Whose business (login).
+  - name: visibility
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Metrics owner label (login or group:<name>).

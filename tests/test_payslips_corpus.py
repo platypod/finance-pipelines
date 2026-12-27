@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from platypod_pipeline.payslips.parse import parse_pdf
-from platypod_pipeline.pipelines.payslips import discover
+from platypod_pipeline.domains.payslips.parse import parse_pdf
+from platypod_pipeline.domains.payslips.pipeline import discover
 
 ROOT = os.environ.get("PAYSLIPS_DIR")
 pytestmark = pytest.mark.skipif(not ROOT or not Path(ROOT).is_dir(), reason="set PAYSLIPS_DIR to the real archive")

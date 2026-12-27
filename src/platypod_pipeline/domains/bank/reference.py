@@ -22,8 +22,8 @@ from pathlib import Path
 import psycopg
 import yaml
 
-from .. import db
-from ..config import Settings
+from ...core import db
+from ...core.config import Settings
 
 LOGIN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 VISIBILITY = re.compile(r"^(group:[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$")

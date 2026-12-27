@@ -8,7 +8,7 @@ from pathlib import Path
 
 # Project root: <repo>/finance-pipelines (the dir holding contracts/, dbt/, ...).
 # Overridable so the installed package can find them inside the container.
-_DEFAULT_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 
 
 @dataclass(frozen=True)

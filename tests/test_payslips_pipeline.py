@@ -6,13 +6,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from payslip_fixtures import silae_page
 
-from platypod_pipeline import db
-from platypod_pipeline.config import Settings
-from platypod_pipeline.migrate import migrate
-from platypod_pipeline.payslips import silae
-from platypod_pipeline.payslips.parse import check
-from platypod_pipeline.pipelines import payslips
-from platypod_pipeline.runner import ContractViolation
+from platypod_pipeline.core import db
+from platypod_pipeline.core.config import Settings
+from platypod_pipeline.core.migrate import migrate
+from platypod_pipeline.domains.payslips import silae
+from platypod_pipeline.domains.payslips.parse import check
+from platypod_pipeline.domains.payslips import pipeline as payslips
+from platypod_pipeline.core.runner import ContractViolation
 
 pytestmark = pytest.mark.integration
 PERIODS = ("2099-01", "2099-02", "2099-04")  # 2099-03 is deliberately absent
@@ -127,7 +127,7 @@ class _Capture(BaseHTTPRequestHandler):
 def test_publish_step_sends_owner_stamped_historical_points_after_the_gate(settings, corpus, monkeypatch):
     from opentelemetry.proto.collector.metrics.v1.metrics_service_pb2 import ExportMetricsServiceRequest
 
-    from platypod_pipeline import publish
+    from platypod_pipeline.core import publish_base as publish
 
     # the synthetic payslips are dated 2099: pretend it is 2100 so the "no future-stamped sample" guard lets them through
     monkeypatch.setattr(publish.time, "time_ns", lambda: 4_102_444_800 * 10**9)
@@ -170,7 +170,7 @@ def test_publish_step_sends_owner_stamped_historical_points_after_the_gate(setti
 
 def test_a_review_file_at_the_end_of_the_series_fails_the_run_after_loading_the_rest(settings, corpus, monkeypatch):
     """No gap, so the contract rule is silent: the run must still fail (this once ended as 'success')."""
-    from platypod_pipeline.pipelines.payslips import NeedsAttention
+    from platypod_pipeline.domains.payslips.pipeline import NeedsAttention
 
     (corpus / "2099" / "209905.pdf").write_bytes(b"trailing payslip 2099-05")
     (corpus / "2099" / "209903.pdf").write_bytes(b"corrected payslip 2099-03")

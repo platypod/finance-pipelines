@@ -5,9 +5,9 @@ import pytest
 import yaml
 from bank_fixtures import account_block, card, export, row
 
-from platypod_pipeline.bank import ca, reference
-from platypod_pipeline.bank.parse import check, parse_statement
-from platypod_pipeline.config import Settings
+from platypod_pipeline.domains.bank import ca, reference
+from platypod_pipeline.domains.bank.parse import check, parse_statement
+from platypod_pipeline.core.config import Settings
 
 
 @pytest.fixture

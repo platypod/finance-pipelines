@@ -2,12 +2,12 @@
 
 import pytest
 
-from platypod_pipeline import contracts, db
-from platypod_pipeline.config import Settings
-from platypod_pipeline.migrate import migrate
-from platypod_pipeline.pipelines import heartbeat
-from platypod_pipeline.runner import ContractViolation, pipeline_run
-from platypod_pipeline.lineage import Dataset
+from platypod_pipeline.core import contracts, db
+from platypod_pipeline.core.config import Settings
+from platypod_pipeline.core.migrate import migrate
+from platypod_pipeline.domains.heartbeat import pipeline as heartbeat
+from platypod_pipeline.core.runner import ContractViolation, pipeline_run
+from platypod_pipeline.core.lineage import Dataset
 
 pytestmark = pytest.mark.integration
 

@@ -1,5 +1,5 @@
-from platypod_pipeline import contracts
-from platypod_pipeline.generate import generate
+from platypod_pipeline.core import contracts
+from platypod_pipeline.core.generate import generate
 
 
 def test_generated_files_are_in_sync_with_contracts(project):
@@ -35,7 +35,7 @@ def test_bronze_has_ddl_but_no_dbt_model(project):
 def test_logical_server_is_bound_to_the_live_database(project, monkeypatch):
     monkeypatch.setenv("FINANCE_PG_HOST", "finance-db")
     monkeypatch.setenv("FINANCE_PG_PORT", "5432")
-    from platypod_pipeline.config import Settings
+    from platypod_pipeline.core.config import Settings
 
     s = Settings()
     path = contracts.contract_path(s, "silver.heartbeat")

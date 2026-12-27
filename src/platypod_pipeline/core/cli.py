@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if failed else 0
 
         if args.cmd == "run":
-            module = importlib.import_module(f"platypod_pipeline.pipelines.{args.pipeline}")
+            module = importlib.import_module(f"platypod_pipeline.domains.{args.pipeline}.pipeline")
             module.run(settings)
             return 0
     finally:

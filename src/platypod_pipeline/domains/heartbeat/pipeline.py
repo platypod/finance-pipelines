@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from .. import db
-from ..config import Settings
-from ..dbt import run_dbt
-from ..lineage import Dataset
-from ..runner import pipeline_run
+from ...core import db
+from ...core.config import Settings
+from ...core.dbt import run_dbt
+from ...core.lineage import Dataset
+from ...core.runner import pipeline_run
 
 JOB = "platform.heartbeat"
 

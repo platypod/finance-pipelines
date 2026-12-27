@@ -2,9 +2,9 @@ from decimal import Decimal
 
 from payslip_fixtures import modern_pages, modern_pages_2026_09, silae_page
 
-from platypod_pipeline.payslips import modern, silae
-from platypod_pipeline.payslips.parse import check, detect, num
-from platypod_pipeline.payslips.words import Page, Row, Token, rows_of
+from platypod_pipeline.domains.payslips import modern, silae
+from platypod_pipeline.domains.payslips.parse import check, detect, num
+from platypod_pipeline.domains.payslips.words import Page, Row, Token, rows_of
 
 
 def test_numbers_french_and_english():
@@ -23,7 +23,7 @@ def test_thousands_groups_and_detached_minus_are_merged():
 
 
 def test_minus_in_front_of_a_thousands_grouped_amount_is_kept():
-    from platypod_pipeline.payslips.words import Word
+    from platypod_pipeline.domains.payslips.words import Word
 
     # `-` `1` `020,83` as printed on an absence line (real x positions): the sign precedes the whole number
     page = Page(595, 842, [Word("5,00", 285.5, 298.2, 10), Word("-", 374.8, 376.6, 10), Word("1", 378.3, 382.1, 10), Word("020,83", 383.7, 404.0, 10)])
@@ -125,7 +125,7 @@ def test_period_falls_back_to_the_page_one_sentence():
 
 def test_matmut_layout_is_detected_and_parsed():
     from payslip_fixtures import matmut_page
-    from platypod_pipeline.payslips import matmut
+    from platypod_pipeline.domains.payslips import matmut
 
     pages = [matmut_page()]
     assert detect(pages) == "matmut"
@@ -141,7 +141,7 @@ def test_matmut_layout_is_detected_and_parsed():
 
 def test_matmut_lines_signed_wrapped_labels_and_duplicates():
     from payslip_fixtures import matmut_page
-    from platypod_pipeline.payslips import matmut
+    from platypod_pipeline.domains.payslips import matmut
 
     p = matmut.parse([matmut_page()])
     by = {l.label: l for l in p.lines}
@@ -158,7 +158,7 @@ def test_matmut_lines_signed_wrapped_labels_and_duplicates():
 
 def test_matmut_checks_pass_and_catch_a_lost_sign():
     from payslip_fixtures import matmut_page
-    from platypod_pipeline.payslips import matmut
+    from platypod_pipeline.domains.payslips import matmut
 
     p = matmut.parse([matmut_page()])
     check(p, "2099-10")

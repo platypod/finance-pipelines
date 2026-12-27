@@ -10,22 +10,21 @@ Row-level labels stay in Postgres: Mimir only ever receives monthly aggregates.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db
-from ..bank import PARSER_VERSION, reference
-from ..bank.parse import parse_statement
-from ..config import Settings
-from ..dbt import run_dbt
-from ..lineage import Dataset
-from ..publish import publish_bank
-from ..runner import RunContext, pipeline_run
-from .payslips import NeedsAttention
+from ...core import db
+from . import PARSER_VERSION, reference
+from .parse import parse_statement
+from ...core.config import Settings
+from ...core.dbt import run_dbt
+from ...core.ingest import NeedsAttention, sha256
+from ...core.lineage import Dataset
+from .publish import publish_bank
+from ...core.runner import RunContext, pipeline_run
 
 log = logging.getLogger(__name__)
 JOB = "finance.bank"
@@ -52,12 +51,6 @@ def discover(root: Path) -> list[Path]:
     return sorted(p for p in root.glob("*.csv") if not p.name.startswith("._") and p.name not in NOT_STATEMENTS)
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def load_file(settings: Settings, ctx: RunContext, root: Path, path: Path, digest: str) -> str:

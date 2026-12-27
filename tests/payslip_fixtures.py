@@ -1,6 +1,6 @@
 """Synthetic payslip pages: words placed where each layout puts them. Invented numbers only."""
 
-from platypod_pipeline.payslips.words import Page, Word
+from platypod_pipeline.domains.payslips.words import Page, Word
 
 CH = 4.0  # approx. glyph width in points
 

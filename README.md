@@ -10,7 +10,8 @@ migrations/*.sql        schemas, grants, ops tables (hand-written plumbing)
 dbt/models/**/*.sql     transformation logic, one SELECT per dataset (hand-written)
 generated/ddl/*.sql     \
 dbt/models/**/*.yml     / GENERATED from the contracts — never edited (`make check` fails on drift)
-src/platypod_pipeline/  the wrapper: OTel + OpenLineage + contract tests around every job
+src/platypod_pipeline/core/     the wrapper: OTel + OpenLineage + contract tests around every job, shared ingest/publish helpers
+src/platypod_pipeline/domains/  one package per data kind (payslips, bank, heartbeat): parsers, `pipeline.py` (`run()`), `publish.py` (metric catalogue)
 ```
 
 ## How a pipeline runs
@@ -28,13 +29,13 @@ fails the run. Orchestrator-agnostic: CronJob, Kestra or a shell all work (pass
 parses each new file (SHA-256 key) into `bronze.payslip_file` / `bronze.payslip_line_raw`,
 runs the dbt models (`silver.payslip`, `silver.payslip_line`, `gold.income_monthly`,
 `gold.contributions_monthly`) and gates on the contracts. Dashboard:
-`pp run payslips` ends with a **publish** step (`publish.py`): once the contracts pass, the gold figures
+`pp run payslips` ends with a **publish** step (`domains/payslips/publish.py`): once the contracts pass, the gold figures
 are pushed as `finance.payslip.*` gauges (one sample per payslip, mid-month, `owner=$FINANCE_OWNER`) to the
 OTel gateway, which routes them to the `finance` Mimir tenant, where the shared Grafana shows them per user
 (dashboard: `stack/src/observability/files/dashboards/finance/payslips.json`, PromQL). The step is skipped
 unless `FINANCE_OWNER` and `OTEL_EXPORTER_OTLP_ENDPOINT` are set. An optional SQL dashboard for a dedicated
 Grafana lives in `stack/src/finance/files/dashboards/payslips.json`. Metric catalogue: `INCOME_METRICS`,
-`LEAVE_METRIC`, `CONTRIBUTION_METRIC` in `publish.py` (names, units, source gold columns; guarded by a test).
+`LEAVE_METRIC`, `CONTRIBUTION_METRIC` in `domains/payslips/publish.py` (names, units, source gold columns; guarded by a test).
 
 Parsing facts (79 files, 2020-02 → 2026-08, one employer):
 - **Two layouts**: `silae` (66 files, incl. multi-page ones whose table continues over
@@ -112,7 +113,7 @@ make test-integration   # throwaway Postgres: heartbeat + payslip pipeline (synt
 Adding a dataset: write `contracts/<layer>.<name>.odcs.yaml` → `make generate` →
 write `dbt/models/<layer>/<name>.sql` (`incremental`, `unique_key`,
 `on_schema_change='fail'`, `full_refresh=false`; cast columns to the contract's
-types) → add a pipeline under `src/platypod_pipeline/pipelines/`.
+types) → add a domain under `src/platypod_pipeline/domains/<name>/` with a `pipeline.py` exposing `run()` (`pp run <name>`); shared plumbing (`core/ingest.py`, `core/publish_base.py`) is reused, not copied.
 
 ## Gotchas (found the hard way)
 

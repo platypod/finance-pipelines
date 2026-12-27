@@ -10,7 +10,6 @@ IBAN or address ever reaches the database (the parsers do not read them).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -18,14 +17,15 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db
-from ..config import Settings
-from ..dbt import run_dbt
-from ..lineage import Dataset
-from ..publish import publish_payslips
-from ..payslips import PARSER_VERSION
-from ..payslips.parse import parse_pdf
-from ..runner import RunContext, pipeline_run
+from ...core import db
+from ...core.config import Settings
+from ...core.dbt import run_dbt
+from ...core.ingest import NeedsAttention, sha256
+from ...core.lineage import Dataset
+from .publish import publish_payslips
+from . import PARSER_VERSION
+from .parse import parse_pdf
+from ...core.runner import RunContext, pipeline_run
 
 log = logging.getLogger(__name__)
 JOB = "finance.payslips"
@@ -34,11 +34,6 @@ OUTPUTS = ["bronze.payslip_file", "bronze.payslip_line_raw", "silver.payslip", "
            "gold.income_monthly", "gold.contributions_monthly", "gold.payslip_measure"]
 LINE_COLS = ("section", "label", "base", "rate", "employee_gain", "employee_deduct",
              "employer_base", "employer_rate", "employer_amount")
-
-
-class NeedsAttention(RuntimeError):
-    """Some payslip has no successfully parsed file. Raised AFTER everything good has been loaded and
-    published, so the run is marked failed (Job, ops.pipeline_run, OpenLineage FAIL) without losing data."""
 
 
 UNRESOLVED_SQL = """
@@ -61,12 +56,6 @@ def discover(root: Path) -> list[tuple[Path, str]]:
     return found
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def load_file(settings: Settings, ctx: RunContext, root: Path, path: Path, period: str, digest: str) -> str:

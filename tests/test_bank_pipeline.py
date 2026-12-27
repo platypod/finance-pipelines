@@ -3,12 +3,12 @@
 import pytest
 from bank_fixtures import account_block, card, export, row
 
-from platypod_pipeline import db
-from platypod_pipeline.config import Settings
-from platypod_pipeline.migrate import migrate
-from platypod_pipeline.pipelines import bank
-from platypod_pipeline.pipelines.payslips import NeedsAttention
-from platypod_pipeline.runner import ContractViolation
+from platypod_pipeline.core import db
+from platypod_pipeline.core.config import Settings
+from platypod_pipeline.core.migrate import migrate
+from platypod_pipeline.domains.bank import pipeline as bank
+from platypod_pipeline.domains.payslips.pipeline import NeedsAttention
+from platypod_pipeline.core.runner import ContractViolation
 
 pytestmark = pytest.mark.integration
 TABLES = ["gold.bank_transaction_detail", "gold.bank_measure", "silver.bank_transaction_category", "silver.bank_transaction", "silver.bank_balance",

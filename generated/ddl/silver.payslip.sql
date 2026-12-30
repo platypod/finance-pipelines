@@ -42,7 +42,7 @@ COMMENT ON COLUMN silver.payslip.pas_rate IS 'Withholding-tax rate, percent.';
 COMMENT ON COLUMN silver.payslip.pas_amount IS 'Income tax withheld at source (PAS). [classification: confidential]';
 COMMENT ON COLUMN silver.payslip.net_paid IS 'Net paid to the bank account. [classification: confidential]';
 COMMENT ON COLUMN silver.payslip.taxable_net IS 'Net taxable income of the month. [classification: confidential]';
-COMMENT ON COLUMN silver.payslip.employer_cost IS 'Total employer cost (coût global; not printed after 2025-10). [classification: confidential]';
+COMMENT ON COLUMN silver.payslip.employer_cost IS 'Total employer cost (coût global; not printed on newer payslips). [classification: confidential]';
 COMMENT ON COLUMN silver.payslip.total_paid IS 'Total paid by the employer. [classification: confidential]';
 COMMENT ON COLUMN silver.payslip.hours IS 'Hours worked in the month.';
 COMMENT ON COLUMN silver.payslip.ytd_gross IS 'Year-to-date gross as printed. [classification: confidential]';
@@ -51,6 +51,6 @@ COMMENT ON COLUMN silver.payslip.leave_cp_n1_balance IS 'Paid-leave balance, pre
 COMMENT ON COLUMN silver.payslip.leave_cp_n_balance IS 'Paid-leave balance, current year (days).';
 COMMENT ON COLUMN silver.payslip.leave_rtt_balance IS 'RTT balance (days).';
 COMMENT ON COLUMN silver.payslip.payment_date IS 'Payment date.';
-COMMENT ON COLUMN silver.payslip.layout IS 'Source layout: silae | modern | matmut.';
+COMMENT ON COLUMN silver.payslip.layout IS 'Source layout: silae | modern | signed.';
 COMMENT ON COLUMN silver.payslip.source IS 'text | ocr.';
 COMMENT ON COLUMN silver.payslip.source_sha256 IS 'File this row was derived from.';

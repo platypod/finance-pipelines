@@ -107,7 +107,7 @@ P.append(panel("timeseries", "Net-to-gross and contribution share (${view:text})
 P.append(panel("timeseries", "Employer cost (${view:text})", 12, 20, 12, 8, [
     tgt(f'sum by (person) ({held("employer_contributions")})', "Employer contributions"),
     tgt(f'sum by (person) ({held("employer_cost")})', "Total employer cost", "B")], "currencyEUR", ts, leg,
-    desc="The total employer cost is not printed on payslips after 2025-10; its year-to-date and rolling views stay empty for the affected windows."))
+    desc="The total employer cost is not printed on newer payslips; its year-to-date and rolling views stay empty for the affected windows."))
 P.append(panel("timeseries", "Employee-side contributions by category (${view:text})", 0, 28, 12, 9, [
     tgt(f'sum by (person, category) ({held("contribution", SIDE_EMPLOYEE)} > 0)', "{{category}}")],
     "currencyEUR", stack, tab))

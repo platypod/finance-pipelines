@@ -69,9 +69,9 @@ def fold(text: str) -> str:
 
 
 def _merge(words: list[Word], gap: float) -> list[Token]:
-    """Join thousands groups (`5` + `525,98`), then detached minus signs, into single tokens.
+    """Join thousands groups (`5` + `234,56`), then detached minus signs, into single tokens.
 
-    Two passes because the minus precedes the *whole* number: `-` `1` `020,83` is -1 020,83,
+    Two passes because the minus precedes the *whole* number: `-` `1` `045,67` is -1 045,67,
     and a one-pass pairwise merge would see `-` followed by `1` (not yet a number) and lose the sign.
     """
     def close(a: Word | Token, b: Word | Token) -> bool:

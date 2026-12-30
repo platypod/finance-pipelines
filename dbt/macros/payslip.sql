@@ -1,4 +1,4 @@
-{# Payslip numbers arrive as printed: "5 357,13" (new layout) or "3 193.44" (Silae), maybe with NBSP. #}
+{# Payslip numbers arrive as printed: "1 234,56" (French) or "1 234.56" (Silae), maybe with NBSP. #}
 {% macro fr_num(expr) -%}
   nullif(replace(replace(replace(trim({{ expr }}), chr(160), ''), ' ', ''), ',', '.'), '')::numeric
 {%- endmacro %}

@@ -6,7 +6,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import matmut, modern, silae
+from . import modern, signed, silae
 from .extract import OCR_VARIANTS, extract, ocr_pages
 from .model import Parsed
 from .words import fold, rows_of
@@ -19,12 +19,12 @@ def detect(pages) -> str | None:
     if "designation" in text and "en euros" in text:
         return "modern"
     if "base ou part salariale" in text and "part patronale" in text:
-        return "matmut"
+        return "signed"
     return None
 
 
 def num(text: str | None) -> Decimal | None:
-    """French (`5 357,13`) or English (`3 193.44`) number -> Decimal; None if absent/garbled."""
+    """French (`1 234,56`) or English (`1 234.56`) number -> Decimal; None if absent/garbled."""
     if not text:
         return None
     try:
@@ -64,7 +64,7 @@ def _parse_pages(pages) -> Parsed | None:
     layout = detect(pages)
     if layout is None:
         return None
-    return {"silae": silae, "modern": modern, "matmut": matmut}[layout].parse(pages)
+    return {"silae": silae, "modern": modern, "signed": signed}[layout].parse(pages)
 
 
 def parse_pdf(path: Path, expected_period: str) -> tuple[Parsed | None, str]:

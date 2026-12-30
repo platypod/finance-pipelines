@@ -14,7 +14,7 @@ from platypod_pipeline.core.config import Settings
 def statement(tmp_path):
     blocks = [
         account_block("Compte de Dépôt", "00011111111", 1563.72, "05/02/2026", ("01/01/2026", "05/02/2026"), [
-            card("06/01/2026", "CARREFOUR CITY ROUEN", "05/01", -50.0, "Carrefour City"),
+            card("06/01/2026", "CARREFOUR CITY VILLE", "05/01", -50.0, "Carrefour City"),
             row("10/01/2026", "10/01/2026", ["Virement émis", "WEB ALICE LIVRET"], -500.0),
             row("05/01/2026", "05/01/2026", ["Virement en votre faveur", "ACME PAYROLL 01/26"], 3000.0),
             row("11/01/2026", "11/01/2026", ["Prélèvement", "NETFLIX - Netflix - 123456789 REF"], -1234.5),
@@ -41,7 +41,7 @@ def test_parses_every_account_with_balances_periods_and_multiline_labels(stateme
     a = p.accounts[0]
     assert (a.balance, a.balance_date, a.period_from, a.period_to) == ("1 563,72", "05/02/2026", "01/01/2026", "05/02/2026")
     first = a.rows[0]
-    assert first.label == "Paiement par carte X9999 CARREFOUR CITY ROUEN 05/01 - Carrefour City"  # 6 lines -> one clean string
+    assert first.label == "Paiement par carte X9999 CARREFOUR CITY VILLE 05/01 - Carrefour City"  # 6 lines -> one clean string
     assert (first.booking_date, first.debit, first.credit) == ("06/01/2026", "50,00", "")
     assert a.rows[3].debit == "1 234,50"  # thousands separated by a space
     assert p.accounts[2].rows[1].label.startswith("Intérêts créditeurs")  # latin-1 accents survive

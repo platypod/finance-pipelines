@@ -37,28 +37,26 @@ unless `FINANCE_OWNER` and `OTEL_EXPORTER_OTLP_ENDPOINT` are set. An optional SQ
 Grafana lives in `stack/src/finance/files/dashboards/payslips.json`. Metric catalogue: `INCOME_METRICS`,
 `LEAVE_METRIC`, `CONTRIBUTION_METRIC` in `domains/payslips/publish.py` (names, units, source gold columns; guarded by a test).
 
-Parsing facts (79 files, 2020-02 → 2026-08, one employer):
-- **Two layouts**: `silae` (66 files, incl. multi-page ones whose table continues over
-  pages) and `modern` (10 files since 2025-11; page 1 is an unreadable visual summary, the
-  table is on pages 2+). Numbers are bucketed into columns by their right edge, so the
-  parsers work on word *positions* (`payslips/words.py`), not flowing text.
-- **5 files have no text layer** (printed to PDF as outlines): OCR via `pdftoppm` +
-  `tesseract` (image installs `fra`), retried with other dpi/psm until the arithmetic
-  checks pass (one needed it). Without the binaries such a file is `needs_ocr`.
+Parsing facts:
+- **Three layouts**: `silae` (incl. multi-page ones whose table continues over pages), `modern` (page 1 is an
+  unreadable visual summary, the table is on pages 2+) and `signed` (amounts signed in place). Numbers are bucketed
+  into columns by their right edge, so the parsers work on word *positions* (`payslips/words.py`), not flowing text.
+- **Files without a text layer** (printed to PDF as outlines): OCR via `pdftoppm` + `tesseract` (image installs
+  `fra`), retried with other dpi/psm until the arithmetic checks pass. Without the binaries such a file is `needs_ocr`.
 - **Self-checking**: every file must satisfy period == file name, contribution lines sum
   to the printed totals, and `net paid = net before tax - PAS`. A failing file is stored
   as `status='review'` and kept out of silver. A review file in the middle of the series trips the silver "no
   missing month" rule; one at the END is not a gap, so the run explicitly fails (`NeedsAttention`) after loading
   and publishing everything else, until a parsed file exists for that period. Year-to-date gross printed on the
-  payslips matches the figure recomputed from the months for all 74 payslips that print it.
+  payslips matches the figure recomputed from the months whenever it is printed.
 - **Privacy**: parsers read only finance fields. NIR, IBAN and address are never extracted
   (they are present in the PDFs). Tests use invented numbers; the real archive is only
   touched by the optional corpus test (`PAYSLIPS_DIR=… pytest tests/test_payslips_corpus.py`).
 - Parser change → bump `PARSER_VERSION`; with `PAYSLIPS_REPARSE=1` (set in the CronJob) files stored by an older version are re-parsed.
-- **Gross decomposition**: the gross-section elements are classified as `base_salary`, `bonus` (primes, commissions), `time_off` (leave/RTT payouts and the absence lines that offset them, sick pay), `back_pay` (rappels), `other_pay`; the value-sharing bonus, printed outside the gross, is `bonus_exempt`. A contract rule and a parser check require the elements to add up to the printed gross (this caught a dropped minus sign on `- 1 020,83` lines in two 2026 months).
+- **Gross decomposition**: the gross-section elements are classified as `base_salary`, `bonus` (primes, commissions), `time_off` (leave/RTT payouts and the absence lines that offset them, sick pay), `back_pay` (rappels), `other_pay`; the value-sharing bonus, printed outside the gross, is `bonus_exempt`. A contract rule and a parser check require the elements to add up to the printed gross (this caught a dropped minus sign).
 - **Views**: `gold.payslip_measure` holds every flow (gross, net, tax, contributions, employer cost, pay elements, contributions by category) as the month, the calendar year to date and the rolling 12 months, dense (zero months are rows) and NULL where a window has an unprinted figure. The dashboard's View switch (`dashboards/build_payslips_dashboard.py`) selects the metric-name prefix `` / `ytd_` / `r12_`.
-- Known gaps: the 5 OCR'd months lack some totals-table fields (`taxable_net`, hours,
-  employer cost), and the employer cost is no longer printed after 2025-10 (columns are
+- Known gaps: OCR'd months can lack some totals-table fields (`taxable_net`, hours,
+  employer cost), and the employer cost is not printed on newer payslips (columns are
   nullable). `Prime de partage de la valeur` / `Indemnités non soumises` stay in category
   `other`.
 

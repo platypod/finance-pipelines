@@ -1,4 +1,4 @@
-"""Parser for the 2025-11+ layout ("BULLETIN DE PAIE - EN EUROS").
+"""Parser for the "modern" layout ("BULLETIN DE PAIE - EN EUROS").
 
 Page 1 is a visual summary with overlapping text boxes (unusable); the detail table
 starts on page 2 and may spill onto page 3. Columns: BASE | TAUX | PART SALARIÉ
@@ -23,7 +23,7 @@ PANEL_SPLIT = 370   # left panel numbers end at x~363, right panel labels start 
 MARGIN_X = 31       # rotated section names ("Brut", "Santé", ...) live left of the labels
 FOOTNOTE_SIZE = 6.3  # body text is ~6.7pt, footnote markers ~6.0pt
 GLYPH_SIZE = 5.8     # rotated section names ("Brut", "Santé", ...) are drawn glyph by glyph at 1.5-5.3pt
-# words that only occur in the employee/employer header block (repeated on every page of the 2026-09+ template)
+# words that only occur in the employee/employer header block (repeated on every page in the later variant)
 HEADER_WORDS = ("siret", "n° ape", "convention collective", "classification", "emploi :", "categorie", "anciennete",
                 "salaire contractuel", "syntec", "minimum coefficient", "remuneration du mois", "duree mensuelle",
                 "taux horaire", "debut de contrat", "detail du salarie")
@@ -59,7 +59,7 @@ def parse(pages: list[Page]) -> Parsed:
     full = fold(" ".join(r.text() for r in rows))
     if m := re.search(r"debut de periode\s*:?\s*(\d{2})/(\d{2})/(\d{4})", full):
         s["period"] = f"{m.group(3)}-{m.group(2)}"
-    elif m := re.search(r"\bdu (\d{2})/(\d{2})/(\d{4}) au \d{2}/\d{2}/\d{4}", full):  # 2026-09+: "Du 01/09/2026 au 25/09/2026"
+    elif m := re.search(r"\bdu (\d{2})/(\d{2})/(\d{4}) au \d{2}/\d{2}/\d{4}", full):  # later variant: "Du 01/09/2099 au 25/09/2099"
         s["period"] = f"{m.group(3)}-{m.group(2)}"
     elif m := re.search(r"bulletin de paie de ([a-z]+) (\d{4})", full):  # page 1: "Voici votre bulletin de paie de septembre 2026"
         if month := MONTHS.get(m.group(1)):

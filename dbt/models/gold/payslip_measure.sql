@@ -1,7 +1,7 @@
 {# One row per month x measure x item x side, with the month, its calendar year-to-date and its rolling 12 months.
    Dense on purpose: a month where a category has no amount still gets a 0 row, otherwise a dashboard that
    carries the previous sample forward would show last month's value. YTD / 12-month sums are NULL when any
-   month in the window has no printed figure (e.g. employer cost after 2025-10) rather than a silent undercount. #}
+   month in the window has no printed figure (e.g. employer cost on newer payslips) rather than a silent undercount. #}
 {{ config(materialized='incremental', incremental_strategy='delete+insert', unique_key='period', on_schema_change='fail', full_refresh=false) }}
 
 with months as (

@@ -94,7 +94,7 @@ schema:
       - name: employer_cost
         logicalType: number
         physicalType: numeric(12,2)
-        description: Total employer cost (coût global; not printed after 2025-10).
+        description: Total employer cost (coût global; not printed on newer payslips).
         classification: confidential
       - name: total_paid
         logicalType: number
@@ -135,7 +135,7 @@ schema:
         logicalType: string
         physicalType: text
         required: true
-        description: "Source layout: silae | modern | matmut."
+        description: "Source layout: silae | modern | signed."
       - name: source
         logicalType: string
         physicalType: text

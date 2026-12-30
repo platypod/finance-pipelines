@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from payslip_fixtures import modern_pages, modern_pages_2026_09, silae_page
+from payslip_fixtures import modern_pages, modern_pages_variant, silae_page
 
 from platypod_pipeline.domains.payslips import modern, silae
 from platypod_pipeline.domains.payslips.parse import check, detect, num
@@ -8,26 +8,26 @@ from platypod_pipeline.domains.payslips.words import Page, Row, Token, rows_of
 
 
 def test_numbers_french_and_english():
-    assert num("5 357,13") == Decimal("5357.13")
-    assert num("3 193.44") == Decimal("3193.44")
-    assert num("-860,00") == Decimal("-860.00")
+    assert num("1 234,56") == Decimal("1234.56")
+    assert num("1 234.56") == Decimal("1234.56")
+    assert num("-500,00") == Decimal("-500.00")
     assert num("") is None and num(None) is None and num("abc") is None
 
 
 def test_thousands_groups_and_detached_minus_are_merged():
     from payslip_fixtures import left, w
 
-    page = Page(595, 842, [left("Base", 40, 10), w("5", 276, 10), left("525,98", 278, 10), left("-", 300, 10), left("28.00", 305, 10)])
+    page = Page(595, 842, [left("Base", 40, 10), w("5", 276, 10), left("234,56", 278, 10), left("-", 300, 10), left("28.00", 305, 10)])
     row = rows_of([page])[0]
-    assert [t.text for t in row.numbers()] == ["5 525,98", "-28.00"]
+    assert [t.text for t in row.numbers()] == ["5 234,56", "-28.00"]
 
 
 def test_minus_in_front_of_a_thousands_grouped_amount_is_kept():
     from platypod_pipeline.domains.payslips.words import Word
 
-    # `-` `1` `020,83` as printed on an absence line (real x positions): the sign precedes the whole number
-    page = Page(595, 842, [Word("5,00", 285.5, 298.2, 10), Word("-", 374.8, 376.6, 10), Word("1", 378.3, 382.1, 10), Word("020,83", 383.7, 404.0, 10)])
-    assert [t.text for t in rows_of([page])[0].numbers()] == ["5,00", "-1 020,83"]
+    # `-` `1` `045,67` as printed on an absence line (real x positions): the sign precedes the whole number
+    page = Page(595, 842, [Word("5,00", 285.5, 298.2, 10), Word("-", 374.8, 376.6, 10), Word("1", 378.3, 382.1, 10), Word("045,67", 383.7, 404.0, 10)])
+    assert [t.text for t in rows_of([page])[0].numbers()] == ["5,00", "-1 045,67"]
 
 
 def test_gross_pay_elements_must_add_up_to_the_printed_gross():
@@ -104,9 +104,9 @@ def test_modern_checks_consistent_data():
     assert not any("net paid" in m or "period" in m for m in p.warnings)
 
 
-def test_modern_2026_09_template_period_header_block_and_margin_glyphs():
+def test_modern_variant_period_header_block_and_margin_glyphs():
     """Regression: the first payslip of the new template was stored as `review` and never reached Grafana."""
-    p = modern.parse(modern_pages_2026_09())
+    p = modern.parse(modern_pages_variant())
     assert p.summary["period"] == "2099-09"  # from "Du 01/09/2099 au 25/09/2099"
     # the employee header block repeated on page 3 (with a `- 100 - 1.2` value in the table's x range) is not table
     assert not any("unassigned number" in m for m in p.warnings)
@@ -117,20 +117,20 @@ def test_modern_2026_09_template_period_header_block_and_margin_glyphs():
 
 
 def test_period_falls_back_to_the_page_one_sentence():
-    pages = modern_pages_2026_09()
+    pages = modern_pages_variant()
     for pg in pages[1:]:  # no "Du ... au ..." row at all
         pg.words = [w for w in pg.words if abs(w.x0 - 463) > 1]
     assert modern.parse(pages).summary["period"] == "2099-09"
 
 
-def test_matmut_layout_is_detected_and_parsed():
-    from payslip_fixtures import matmut_page
-    from platypod_pipeline.domains.payslips import matmut
+def test_signed_layout_is_detected_and_parsed():
+    from payslip_fixtures import signed_page
+    from platypod_pipeline.domains.payslips import signed
 
-    pages = [matmut_page()]
-    assert detect(pages) == "matmut"
-    p = matmut.parse(pages)
-    assert p.layout == "matmut" and p.warnings == []
+    pages = [signed_page()]
+    assert detect(pages) == "signed"
+    p = signed.parse(pages)
+    assert p.layout == "signed" and p.warnings == []
     s = p.summary
     assert (s["period"], s["employer_siret"], s["payment_date"]) == ("2099-10", "12345678901234", "28/10/2099")
     assert (s["gross"], s["employee_contributions"], s["employer_contributions"]) == ("2600.00", "358.80", "643.90")
@@ -139,11 +139,11 @@ def test_matmut_layout_is_detected_and_parsed():
     assert (s["total_paid"], s["allowances"], s["taxable_net"], s["ytd_gross"], s["ytd_taxable_net"]) == ("4 000.00", "0.00", "2300.00", "2600.00", "2300.00")
 
 
-def test_matmut_lines_signed_wrapped_labels_and_duplicates():
-    from payslip_fixtures import matmut_page
-    from platypod_pipeline.domains.payslips import matmut
+def test_signed_lines_signed_wrapped_labels_and_duplicates():
+    from payslip_fixtures import signed_page
+    from platypod_pipeline.domains.payslips import signed
 
-    p = matmut.parse([matmut_page()])
+    p = signed.parse([signed_page()])
     by = {l.label: l for l in p.lines}
     absence = by["Abs. Congé sans solde du 05-10-99 au 09-10-99"]
     assert (absence.section, absence.employee_gain, absence.base, absence.rate) == ("brut", "-500.00", "5.00", "100.000")  # the minus is kept
@@ -156,11 +156,11 @@ def test_matmut_lines_signed_wrapped_labels_and_duplicates():
     assert (restaurant.section, restaurant.employee_deduct, restaurant.employee_gain) == ("other", "5.00", None)
 
 
-def test_matmut_checks_pass_and_catch_a_lost_sign():
-    from payslip_fixtures import matmut_page
-    from platypod_pipeline.domains.payslips import matmut
+def test_signed_checks_pass_and_catch_a_lost_sign():
+    from payslip_fixtures import signed_page
+    from platypod_pipeline.domains.payslips import signed
 
-    p = matmut.parse([matmut_page()])
+    p = signed.parse([signed_page()])
     check(p, "2099-10")
     assert p.warnings == []
     absence = next(l for l in p.lines if l.label.startswith("Abs."))

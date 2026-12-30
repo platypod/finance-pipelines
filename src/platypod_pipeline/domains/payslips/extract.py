@@ -1,6 +1,6 @@
 """PDF -> pages of words. pdfplumber for text PDFs, tesseract for print-to-PDF scans.
 
-Five of the 79 historical payslips carry no text layer at all (printed to PDF as
+Some payslips carry no text layer at all (printed to PDF as
 outlines), so OCR is part of the pipeline, not an afterthought. OCR needs the
 `pdftoppm` and `tesseract` binaries (installed in the image); without them such a
 file is reported as `needs_ocr` instead of failing the run.

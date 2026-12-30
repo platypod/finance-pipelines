@@ -53,7 +53,7 @@ image:                         ## local image build
 
 # The cluster nodes may not mount the Synology `homes` share (it is exported to the laptops only), so the
 # payslip archive is mirrored into the apps share, which they do mount (read-only subPath finance/payslips).
-PAYSLIPS_SRC ?= $(HOME)/nfs/homes/pittinic/bulletins-de-salaire/
+PAYSLIPS_SRC ?= $(HOME)/nfs/homes/$(USER)/bulletins-de-salaire/
 PAYSLIPS_DST ?= $(HOME)/nfs/kubernetes/apps/finance/payslips/
 sync-payslips:                 ## mirror new payslip PDFs to where the cluster reads them (add-only, no deletes)
 	mkdir -p $(PAYSLIPS_DST)
@@ -64,7 +64,7 @@ sync-payslips:                 ## mirror new payslip PDFs to where the cluster r
 	find $(PAYSLIPS_DST) -type f -exec chmod 644 {} +
 
 # Same story for the bank statements and the private accounts.yaml / rules.yaml / overrides.csv.
-BANK_SRC ?= $(HOME)/nfs/homes/pittinic/bank-statements/
+BANK_SRC ?= $(HOME)/nfs/homes/$(USER)/bank-statements/
 BANK_DST ?= $(HOME)/nfs/kubernetes/apps/finance/bank-statements/
 sync-bank:                     ## mirror new statements + accounts.yaml/rules.yaml/overrides.csv where the cluster reads them
 	mkdir -p $(BANK_DST)

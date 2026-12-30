@@ -105,8 +105,8 @@ def modern_pages() -> list[Page]:
     return [p1, Page(596, 842, words)]
 
 
-def modern_pages_2026_09() -> list[Page]:
-    """The 2026-09+ template: period as `Du dd/mm/yyyy au dd/mm/yyyy`, labels at x0=45 with the rotated
+def modern_pages_variant() -> list[Page]:
+    """The later variant of the modern template: period as `Du dd/mm/yyyy au dd/mm/yyyy`, labels at x0=45 with the rotated
     section letters drawn at x0=36 (tiny), and the employee header block repeated on page 3."""
     def header_block(top0):
         words, t = [], top0
@@ -117,7 +117,7 @@ def modern_pages_2026_09() -> list[Page]:
         words += label("Bulletin de paie", top0 - 20, 40)
         words += label("Du 01/09/2099 au 25/09/2099", top0 - 10, 463)
         row("N° SIRET : 12345678901234 Minimum coefficient")
-        row("N° APE : 6202A Début de contrat : 10/02/2020")
+        row("N° APE : 0000Z Début de contrat : 01/01/2090")
         row("TECHNIQUES, CABINETS Catégorie : Ingénieurs et Cadres", 116)
         # "- 100 - 1.2": the value that used to be read as a table number (x1=373, minus detached)
         words += [left("-", 360.0, t), w("1.2", 373, t)]
@@ -155,8 +155,8 @@ def modern_pages_2026_09() -> list[Page]:
     return [p1, p2, Page(596, 842, words3)]
 
 
-def matmut_page() -> Page:
-    """2026-10+ layout. Right edges: base 315, rate 366, salary amount 441, employer rate 496, employer amount 573.
+def signed_page() -> Page:
+    """"signed" layout. Right edges: base 315, rate 366, salary amount 441, employer rate 496, employer amount 573.
     Invented figures that satisfy every cross-check: gross 2600.00 = 3000 + 100 - 500; employee 358.80; employer 643.90."""
     words = [*label("BULLETIN DE SALAIRE OCTOBRE 2099", 20, 200), *label("Date début paie : 01/10/2099 Date fin paie : 31/10/2099", 40, 30),
              *label("SIRET : 12345678901234", 60, 30),

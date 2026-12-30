@@ -1,9 +1,9 @@
-"""Parser for the Silae-generated layout (Feb 2020 -> Oct 2025).
+"""Parser for the Silae-generated layout.
 
 One table: `Eléments de paie | Base | Taux | A déduire | A payer | Charges patronales`
 (employer side = base/taux/montant). Multi-page payslips repeat the header on each
 page and the table simply continues. Numbers are bucketed by their right edge into
-columns whose x positions are constant across every file seen (all producers).
+columns whose x positions are constant across the files seen.
 """
 
 from __future__ import annotations

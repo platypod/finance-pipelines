@@ -91,7 +91,7 @@ models:
         classification: confidential
   - name: employer_cost
     data_type: numeric(12,2)
-    description: "Total employer cost (co\xFBt global; not printed after 2025-10)."
+    description: "Total employer cost (co\xFBt global; not printed on newer payslips)."
     config:
       meta:
         classification: confidential
@@ -130,7 +130,7 @@ models:
     description: Payment date.
   - name: layout
     data_type: text
-    description: 'Source layout: silae | modern | matmut.'
+    description: 'Source layout: silae | modern | signed.'
     constraints:
     - type: not_null
   - name: source

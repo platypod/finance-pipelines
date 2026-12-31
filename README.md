@@ -66,8 +66,9 @@ Parsing facts:
 Exports overlap (rolling ~13-month window): files are keyed by SHA-256, and operations are de-duplicated by
 (account, dates, label, amount) with an occurrence index, so two identical purchases on one day both count.
 Only the last four digits of an account number are stored; holder names are never read. The only balance in the
-file is one "Solde au" anchor per account: month-end balances are reconstructed backwards, and a contract rule fails
-the run if two exports disagree (a missing or duplicated row).
+file is one "Solde au" anchor per account: month-end balances are rebuilt from the latest one
+taken on a day without operations (a working day's balance only holds what was booked before the download). If two
+exports disagree beyond that (a missing or duplicated row), the run loads and publishes everything, then fails to alert.
 
 Private inputs live next to the statements (`BANK_DIR`, never in this repo):
 

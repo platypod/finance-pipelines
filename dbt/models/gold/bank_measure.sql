@@ -39,12 +39,32 @@ nec_rows as (
   left join spending s on s.period = m.period and s.person = u.person and s.owner = u.owner and s.necessity = u.item1
   group by 1, 3, 4, 5
 ),
-anchor as (select distinct on (account) account, as_of, balance from {{ ref('bank_balance') }} order by account, as_of desc),
+{# A printed balance includes whatever had been booked when the file was downloaded, which on a working day is only part
+   of that day. The figures are built on the latest balance taken on a day known to have no operation at all, or on the
+   latest one if there is none. #}
+listed as (
+  select a.alias as account, max(to_date(e->>'period_to', 'DD/MM/YYYY')) as listed_to
+  from {{ source('bronze', 'bank_file') }} f
+  cross join lateral jsonb_array_elements(f.accounts) as e
+  join {{ source('silver', 'bank_account') }} a on a.bank = f.bank and a.last4 = e->>'last4'
+  where f.status = 'parsed' and e->>'period_to' <> ''
+  group by a.alias
+),
+anchor as (
+  select distinct on (b.account) b.account, b.as_of, b.balance
+  from {{ ref('bank_balance') }} b left join listed l using (account)
+  order by b.account,
+           (b.as_of <= coalesce(l.listed_to, b.as_of - 1) and not exists (
+              select 1 from {{ ref('bank_transaction') }} t where t.account = b.account and t.booking_date = b.as_of)) desc,
+           b.as_of desc
+),
 balance_rows as (
   select m.period, 'balance' as measure, a.person, a.visibility as owner, an.account as item1, ''::text as item2,
-         an.balance - coalesce((select sum(t.amount) from {{ ref('bank_transaction') }} t
-                                where t.account = an.account and t.booking_date > (m.period + interval '1 month' - interval '1 day')::date
-                                  and t.booking_date <= an.as_of), 0) as value
+         an.balance + coalesce((select sum(case when t.booking_date > an.as_of then t.amount else -t.amount end)
+                                from {{ ref('bank_transaction') }} t
+                                where t.account = an.account
+                                  and t.booking_date >  least(an.as_of, (m.period + interval '1 month' - interval '1 day')::date)
+                                  and t.booking_date <= greatest(an.as_of, (m.period + interval '1 month' - interval '1 day')::date)), 0) as value
   from months m cross join anchor an
   join {{ source('silver', 'bank_account') }} a on a.alias = an.account
 ),

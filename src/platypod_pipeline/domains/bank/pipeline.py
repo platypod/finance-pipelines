@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ...core import db
-from . import PARSER_VERSION, reference
+from . import PARSER_VERSION, reconcile, reference
 from .parse import parse_statement
 from ...core.config import Settings
 from ...core.dbt import run_dbt
@@ -140,5 +140,6 @@ def run(settings: Settings | None = None) -> None:
         problems = [f"{p} ({st}): {w[:120]}" for p, st, w in unresolved]
         problems += [f"account …{last4} ({kind}) is in the statements but not in accounts.yaml: its operations are NOT loaded"
                      for kind, last4 in unmapped]
+        problems += reconcile.check(settings)
         if problems:
             raise NeedsAttention("; ".join(problems))

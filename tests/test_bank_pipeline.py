@@ -8,7 +8,6 @@ from platypod_pipeline.core.config import Settings
 from platypod_pipeline.core.migrate import migrate
 from platypod_pipeline.domains.bank import pipeline as bank
 from platypod_pipeline.domains.payslips.pipeline import NeedsAttention
-from platypod_pipeline.core.runner import ContractViolation
 
 pytestmark = pytest.mark.integration
 TABLES = ["gold.bank_transaction_detail", "gold.bank_measure", "silver.bank_transaction_category", "silver.bank_transaction", "silver.bank_balance",
@@ -130,16 +129,31 @@ def test_overrides_beat_rules_and_the_transfer_pairing(settings, statements):
     assert got["ACME"][:2] == ("income", "reimbursement")
 
 
-def test_a_balance_that_does_not_follow_from_the_operations_fails_the_gate(settings, statements):
+def test_a_balance_that_does_not_follow_from_the_operations_alerts_after_the_import(settings, statements):
     write_export(statements, "a.csv", "05/02/2026", "05/02/2026", 2491.0)
-    # the later anchor ignores a -80 operation it lists: a missing or duplicated row somewhere
-    # (a posting on the balance date itself, so the day is known to be fully listed)
+    # the later balance ignores a -80 operation it lists: a missing or duplicated row somewhere
     write_export(statements, "b.csv", "15/02/2026", "15/02/2026", 2486.0, extra=[
         row("12/02/2026", "12/02/2026", ["Prélèvement", "ENGIE S.A."], -80.0),
         row("15/02/2026", "15/02/2026", ["Prélèvement", "NETFLIX - Netflix - 123456789 REF"], -5.0)])
-    with pytest.raises(ContractViolation) as exc:
+    with pytest.raises(NeedsAttention, match="alice-current: between the balances of 2026-02-05 and 2026-02-15, at least .75.00"):
         bank.run(settings)
-    assert any("balance" in (c.name or "") or "continuity" in (c.name or "") or "balance" in str(c.model or "") for c in exc.value.result.failures)
+    assert q(settings, "select count(*) from gold.bank_measure where measure='balance'")[0][0] == 4  # loaded all the same
+
+
+def test_a_morning_download_neither_alerts_nor_shifts_the_history(settings, statements):
+    """The balance of a working day misses what is booked later that day; the next export lists it."""
+    write_export(statements, "a.csv", "05/02/2026", "05/02/2026", 2491.0)
+    blocks = lambda balance, day, listed_to, *extra: [
+        account_block("Compte de Dépôt", "00011111111", balance, day, ("01/01/2026", listed_to), current_rows(*extra)),
+        account_block("Livret A", "00033333333", 1010.0, day, ("01/01/2026", listed_to), livret_rows())]
+    early, late = (row("16/02/2026", "16/02/2026", ["Prélèvement", x], a) for x, a in (("ENGIE S.A.", -80.0), ("ZORBA", -20.0)))
+    (statements / "b.csv").write_bytes(export("16/02/2026", blocks(2411.0, "16/02/2026", "15/02/2026")))  # -80 booked, -20 not yet
+    bank.run(settings)
+    # the last download has a -7 of its own day that no export lists yet
+    (statements / "c.csv").write_bytes(export("27/02/2026", blocks(2384.0, "27/02/2026", "26/02/2026", early, late)))
+    bank.run(settings)
+    balances = dict(q(settings, "select to_char(period, 'YYYY-MM'), value from gold.bank_measure where measure='balance' and item1='alice-current'"))
+    assert {k: float(v) for k, v in balances.items()} == {"2026-01": 2491.0, "2026-02": 2391.0}
 
 
 def test_a_balance_taken_before_its_day_is_fully_listed_is_not_judged_yet(settings, statements):

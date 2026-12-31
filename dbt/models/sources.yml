@@ -17,3 +17,4 @@ sources:
       - name: bank_rule
       - name: bank_override
       - name: business_entity
+      - name: loan

@@ -16,7 +16,7 @@ export FINANCE_PG_INGEST_PASSWORD ?= i
 export FINANCE_PG_TRANSFORM_USER ?= finance_transform
 export FINANCE_PG_TRANSFORM_PASSWORD ?= t
 
-.PHONY: help install generate check lint test test-integration pg-up pg-down image sync-payslips sync-bank sync-business
+.PHONY: help install generate check lint test test-integration pg-up pg-down image sync-payslips sync-bank sync-business sync-loans
 help:
 	@grep -E '^[a-z-]+:' Makefile | cut -d: -f1 | tr '\n' ' '; echo
 
@@ -82,3 +82,12 @@ sync-business:                 ## mirror new invoices / URSSAF PDFs to where the
 	@test -n "$(BUSINESS_PERSON)" || { echo "usage: make sync-business BUSINESS_PERSON=<login>"; exit 1; }
 	mkdir -p $(BUSINESS_DST)$(BUSINESS_PERSON)
 	rsync -rt --exclude '._*' --exclude '@eaDir' --exclude '.DS_Store' --itemize-changes $(BUSINESS_SRC) $(BUSINESS_DST)$(BUSINESS_PERSON)/
+
+# Only loans.yaml: the loan papers next to it are never read by the pipeline, so they stay out of the share.
+LOANS_SRC ?= $(HOME)/nfs/homes/$(USER)/loans/loans.yaml
+LOANS_DST ?= $(HOME)/nfs/kubernetes/apps/finance/loans/
+sync-loans:                    ## copy loans.yaml to where the cluster reads it
+	mkdir -p $(LOANS_DST)
+	cp $(LOANS_SRC) $(LOANS_DST)loans.yaml
+	chmod 755 $(LOANS_DST) && chmod 644 $(LOANS_DST)loans.yaml
+	find $(LOANS_DST) -name '._*' -delete

@@ -1,0 +1,139 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:gold:loan_schedule
+name: loan_schedule
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: loans
+description:
+  purpose: Every instalment of every loan, past and future, early repayments included, checked against the bank statements.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: gold
+schema:
+- name: loan_schedule
+  physicalType: table
+  description: 'One row per loan and instalment. Dates run into the future: the dashboard splits paid and to come on today''s date.'
+  properties:
+  - name: loan
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Loan alias.
+  - name: n
+    logicalType: integer
+    physicalType: integer
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Instalment number, from 1.
+  - name: label
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Name shown in the dashboard.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Whose loan.
+  - name: owner
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Who may see it.
+  - name: due_date
+    logicalType: date
+    physicalType: date
+    required: true
+    description: Date of the instalment.
+  - name: opening
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: Capital owed before the month's payments.
+    classification: confidential
+  - name: interest
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Interest in the instalment.
+    classification: confidential
+  - name: principal
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Capital in the instalment.
+    classification: confidential
+  - name: instalment
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Instalment without insurance.
+    classification: confidential
+  - name: insurance
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Insurance of the month.
+    classification: confidential
+  - name: extra
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: Capital repaid early during the month.
+    classification: confidential
+  - name: fee
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Early-repayment fee.
+    classification: confidential
+  - name: closing
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: Capital still owed after the month's payments.
+    classification: confidential
+  - name: statement_status
+    logicalType: string
+    physicalType: text
+    required: true
+    description: seen | different | missing | not_covered (no statement for that date yet) | not_checked (no statement rule).
+  - name: statement_date
+    logicalType: date
+    physicalType: date
+    description: Booking date of the matching operation.
+  - name: statement_amount
+    logicalType: number
+    physicalType: numeric(12,2)
+    description: Amount of the matching operation.
+    classification: confidential
+  quality:
+  - type: sql
+    description: each loan ends at exactly zero
+    query: SELECT count(*) FROM (SELECT DISTINCT ON (loan) loan, closing FROM gold.loan_schedule ORDER BY loan, n DESC) x WHERE closing <> 0
+    mustBe: 0
+  - type: sql
+    description: capital repaid adds up to the amount borrowed
+    query: SELECT count(*) FROM (SELECT loan, sum(principal + extra) AS s FROM gold.loan_schedule GROUP BY loan) x JOIN gold.loan l USING (loan) WHERE s <> l.principal
+    mustBe: 0
+  - type: sql
+    description: each month opens where the previous one closed
+    query: SELECT count(*) FROM (SELECT opening, lag(closing) OVER (PARTITION BY loan ORDER BY n) AS prev FROM gold.loan_schedule) x WHERE prev IS NOT NULL AND opening <> prev
+    mustBe: 0
+  - type: sql
+    description: every loan has a schedule
+    query: SELECT count(*) FROM gold.loan l WHERE NOT EXISTS (SELECT 1 FROM gold.loan_schedule s WHERE s.loan = l.loan)
+    mustBe: 0
+  - type: sql
+    description: statement_status vocabulary
+    query: SELECT count(*) FROM gold.loan_schedule WHERE statement_status NOT IN ('seen', 'different', 'missing', 'not_covered', 'not_checked')
+    mustBe: 0

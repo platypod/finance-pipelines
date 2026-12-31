@@ -1,0 +1,104 @@
+# GENERATED from contracts/gold.loan.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: loan
+  config:
+    meta:
+      data_contract: urn:platypod:finance:gold:loan
+    materialized: table
+    contract:
+      enforced: true
+  description: One row per loan of loans.yaml.
+  columns:
+  - name: loan
+    data_type: text
+    description: Loan alias.
+    constraints:
+    - type: not_null
+    - type: unique
+  - name: label
+    data_type: text
+    description: Name shown in the dashboard.
+    constraints:
+    - type: not_null
+  - name: person
+    data_type: text
+    description: 'Whose loan: a login, or joint.'
+    constraints:
+    - type: not_null
+  - name: owner
+    data_type: text
+    description: 'Who may see it: a login or group:<name>.'
+    constraints:
+    - type: not_null
+  - name: principal
+    data_type: numeric(14,2)
+    description: Amount borrowed.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: annual_rate
+    data_type: numeric(7,4)
+    description: Fixed yearly rate, percent, without insurance.
+    constraints:
+    - type: not_null
+  - name: months
+    data_type: integer
+    description: Number of monthly instalments.
+    constraints:
+    - type: not_null
+  - name: instalment
+    data_type: numeric(12,2)
+    description: Monthly instalment without insurance.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: insurance
+    data_type: numeric(12,2)
+    description: Monthly loan insurance, all insured people together.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: upfront_fees
+    data_type: numeric(12,2)
+    description: Fees paid once at the start (file, guarantee).
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: first_due
+    data_type: date
+    description: Date of the first instalment.
+    constraints:
+    - type: not_null
+  - name: first_extra_interest
+    data_type: numeric(12,2)
+    description: "Interest added to the first instalment for a late start (int\xE9\
+      r\xEAts intercalaires)."
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: fee_rule
+    data_type: text
+    description: 'Early-repayment fee: mortgage | consumer | none (see migrations/002_loans.sql).'
+    constraints:
+    - type: not_null
+  - name: min_early_repayment_pct
+    data_type: numeric(6,2)
+    description: Smallest early repayment the contract allows, percent of the principal.
+    constraints:
+    - type: not_null
+  - name: early_repayments
+    data_type: jsonb
+    description: 'Early repayments already made: [{date, amount, effect}].'
+    constraints:
+    - type: not_null

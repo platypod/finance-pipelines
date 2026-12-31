@@ -1,0 +1,122 @@
+# GENERATED from contracts/gold.loan_schedule.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: loan_schedule
+  config:
+    meta:
+      data_contract: urn:platypod:finance:gold:loan_schedule
+    materialized: table
+    contract:
+      enforced: true
+  description: 'One row per loan and instalment. Dates run into the future: the dashboard
+    splits paid and to come on today''s date.'
+  columns:
+  - name: loan
+    data_type: text
+    description: Loan alias.
+    constraints:
+    - type: not_null
+  - name: n
+    data_type: integer
+    description: Instalment number, from 1.
+    constraints:
+    - type: not_null
+  - name: label
+    data_type: text
+    description: Name shown in the dashboard.
+    constraints:
+    - type: not_null
+  - name: person
+    data_type: text
+    description: Whose loan.
+    constraints:
+    - type: not_null
+  - name: owner
+    data_type: text
+    description: Who may see it.
+    constraints:
+    - type: not_null
+  - name: due_date
+    data_type: date
+    description: Date of the instalment.
+    constraints:
+    - type: not_null
+  - name: opening
+    data_type: numeric(14,2)
+    description: Capital owed before the month's payments.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: interest
+    data_type: numeric(12,2)
+    description: Interest in the instalment.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: principal
+    data_type: numeric(12,2)
+    description: Capital in the instalment.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: instalment
+    data_type: numeric(12,2)
+    description: Instalment without insurance.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: insurance
+    data_type: numeric(12,2)
+    description: Insurance of the month.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: extra
+    data_type: numeric(14,2)
+    description: Capital repaid early during the month.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: fee
+    data_type: numeric(12,2)
+    description: Early-repayment fee.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: closing
+    data_type: numeric(14,2)
+    description: Capital still owed after the month's payments.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential
+  - name: statement_status
+    data_type: text
+    description: seen | different | missing | not_covered (no statement for that date
+      yet) | not_checked (no statement rule).
+    constraints:
+    - type: not_null
+  - name: statement_date
+    data_type: date
+    description: Booking date of the matching operation.
+  - name: statement_amount
+    data_type: numeric(12,2)
+    description: Amount of the matching operation.
+    config:
+      meta:
+        classification: confidential

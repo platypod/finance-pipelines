@@ -1,0 +1,113 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:gold:loan
+name: loan
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: loans
+description:
+  purpose: Terms of each loan, as read by the dashboard and its simulator (gold.loan_simulate).
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: gold
+schema:
+- name: loan
+  physicalType: table
+  description: One row per loan of loans.yaml.
+  properties:
+  - name: loan
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Loan alias.
+  - name: label
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Name shown in the dashboard.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    description: 'Whose loan: a login, or joint.'
+  - name: owner
+    logicalType: string
+    physicalType: text
+    required: true
+    description: 'Who may see it: a login or group:<name>.'
+  - name: principal
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: Amount borrowed.
+    classification: confidential
+  - name: annual_rate
+    logicalType: number
+    physicalType: numeric(7,4)
+    required: true
+    description: Fixed yearly rate, percent, without insurance.
+  - name: months
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Number of monthly instalments.
+  - name: instalment
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Monthly instalment without insurance.
+    classification: confidential
+  - name: insurance
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Monthly loan insurance, all insured people together.
+    classification: confidential
+  - name: upfront_fees
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Fees paid once at the start (file, guarantee).
+    classification: confidential
+  - name: first_due
+    logicalType: date
+    physicalType: date
+    required: true
+    description: Date of the first instalment.
+  - name: first_extra_interest
+    logicalType: number
+    physicalType: numeric(12,2)
+    required: true
+    description: Interest added to the first instalment for a late start (intérêts intercalaires).
+    classification: confidential
+  - name: fee_rule
+    logicalType: string
+    physicalType: text
+    required: true
+    description: 'Early-repayment fee: mortgage | consumer | none (see migrations/002_loans.sql).'
+  - name: min_early_repayment_pct
+    logicalType: number
+    physicalType: numeric(6,2)
+    required: true
+    description: Smallest early repayment the contract allows, percent of the principal.
+  - name: early_repayments
+    logicalType: object
+    physicalType: jsonb
+    required: true
+    description: 'Early repayments already made: [{date, amount, effect}].'
+  quality:
+  - type: sql
+    description: known fee rules and sane terms
+    query: SELECT count(*) FROM gold.loan WHERE fee_rule NOT IN ('mortgage', 'consumer', 'none') OR principal <= 0 OR instalment <= 0 OR months <= 0 OR annual_rate < 0
+    mustBe: 0
+  - type: sql
+    description: same loans as silver
+    query: SELECT count(*) FROM gold.loan g FULL JOIN silver.loan s USING (loan) WHERE g.loan IS NULL OR s.loan IS NULL
+    mustBe: 0

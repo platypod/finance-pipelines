@@ -1,0 +1,53 @@
+# GENERATED from contracts/gold.business_split.odcs.yaml by `pp generate`. Do not edit.
+version: 2
+models:
+- name: business_split
+  config:
+    meta:
+      data_contract: urn:platypod:finance:gold:business_split
+    materialized: table
+    contract:
+      enforced: true
+  description: 'One row per business, month of work, VAT assumption and part: a snapshot,
+    recomputed on every run.'
+  columns:
+  - name: entity
+    data_type: text
+    description: Business alias.
+    constraints:
+    - type: not_null
+  - name: month
+    data_type: date
+    description: Month of work (first day).
+    constraints:
+    - type: not_null
+  - name: vat_mode
+    data_type: text
+    description: 'included: VAT comes out of the invoiced amount; on_top: the client
+      pays it in addition.'
+    constraints:
+    - type: not_null
+  - name: part
+    data_type: text
+    description: urssaf_paid, urssaf_due, vat_due, income_tax_paid, income_tax_due,
+      kept or received.
+    constraints:
+    - type: not_null
+  - name: person
+    data_type: text
+    description: Whose figures.
+    constraints:
+    - type: not_null
+  - name: owner
+    data_type: text
+    description: Visibility principal.
+    constraints:
+    - type: not_null
+  - name: amount
+    data_type: numeric(14,2)
+    description: Euros; income_tax_due is negative when more was paid than is due.
+    constraints:
+    - type: not_null
+    config:
+      meta:
+        classification: confidential

@@ -27,9 +27,10 @@ from .publish import publish_business
 
 log = logging.getLogger(__name__)
 JOB = "finance.business"
-MODELS = "invoice urssaf_declaration urssaf_declaration_line invoice_declaration_match business_measure business_pending"
-OUTPUTS = ["bronze.business_document", "silver.business_entity", "silver.invoice", "silver.urssaf_declaration",
-           "silver.urssaf_declaration_line", "silver.invoice_declaration_match", "gold.business_measure", "gold.business_pending"]
+MODELS = "invoice urssaf_declaration urssaf_declaration_line invoice_declaration_match business_measure business_pending business_split"
+OUTPUTS = ["bronze.business_document", "silver.business_entity", "silver.business_tax_setting", "silver.invoice", "silver.urssaf_declaration",
+           "silver.urssaf_declaration_line", "silver.invoice_declaration_match", "gold.business_measure", "gold.business_pending",
+           "gold.business_split"]
 
 # Problems that must not block what is good, but must not stay silent either: the run fails after publishing.
 UNRESOLVED_SQL = """
@@ -119,7 +120,7 @@ def run(settings: Settings | None = None) -> None:
         with run.step("transform"):
             run_dbt(run, "build", select=MODELS)
             with db.connect(settings, "transform") as conn:
-                for table in OUTPUTS[2:]:
+                for table in OUTPUTS[3:]:
                     run.rows[table] = conn.execute(f"select count(*) from {table}").fetchone()[0]
         with run.step("contract"):
             for ds in OUTPUTS:

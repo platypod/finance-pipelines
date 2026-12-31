@@ -1,0 +1,44 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:silver:business_tax_setting
+name: business_tax_setting
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: 'What the documents cannot say about a business''s taxes, from business.yaml.'
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: silver
+schema:
+- name: business_tax_setting
+  physicalType: table
+  description: Reference table, replaced on every run.
+  properties:
+  - name: alias
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: vat_since
+    logicalType: date
+    physicalType: date
+    description: 'Forced start of VAT liability; empty: derived from the declarations.'
+  - name: tax_parts
+    logicalType: number
+    physicalType: numeric(4,2)
+    required: true
+    description: Household tax parts.
+  - name: other_income
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: Other yearly taxable income of the household.
+    classification: confidential

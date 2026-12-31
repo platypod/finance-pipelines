@@ -1,4 +1,4 @@
-"""Business: the metric catalogue and the publisher (gold.business_measure + gold.business_pending -> finance.business.*).
+"""Business: the metric catalogue and the publisher (gold.business_measure, business_pending, business_split -> finance.business.*).
 
 Monthly figures are historical samples (mid-month, immutable), published once their month is settled. The pending
 figures and the forecast are a snapshot of *now*, so they are stamped with the time of the run.
@@ -42,7 +42,7 @@ PENDING_METRICS = {  # gold.business_pending column -> (metric, unit)
 }
 
 
-def build_request(measures: list[dict], pending: list[dict], today: dt.date | None = None,
+def build_request(measures: list[dict], pending: list[dict], split: list[dict] = (), today: dt.date | None = None,
                   now_ns: int | None = None) -> tuple[ExportMetricsServiceRequest, int]:
     b = _Builder()
     for row in measures:
@@ -62,11 +62,16 @@ def build_request(measures: list[dict], pending: list[dict], today: dt.date | No
     for row in pending:
         for column, (name, unit) in PENDING_METRICS.items():
             b.add_at(name, unit, stamp, row[column], owner=row["owner"], person=row["person"])
+    # The split is re-estimated as documents arrive, so it cannot be a historical sample: a snapshot, the month as a label.
+    for row in split:
+        b.add_at("finance.business.split_eur", "EUR", stamp, row["amount"], owner=row["owner"], person=row["person"],
+                 month=row["month"].isoformat()[:8] + "15", part=row["part"], vat=row["vat_mode"])
     return b.request, b.points
 
 
 def publish_business(settings: Settings, *, timeout: float = 30.0) -> int:
     measures = _rows(settings, "select * from gold.business_measure order by period, measure, person")
     pending = _rows(settings, "select * from gold.business_pending order by entity")
-    request, points = build_request(measures, pending)
+    split = _rows(settings, "select * from gold.business_split order by entity, month, vat_mode, part")
+    request, points = build_request(measures, pending, split)
     return _send(settings, request, points, "business", timeout)

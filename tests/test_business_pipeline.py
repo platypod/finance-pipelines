@@ -21,7 +21,8 @@ def settings():
 
     def wipe():
         with db.connect(s, "admin") as conn:
-            for table in ("gold.business_measure", "gold.business_pending", "silver.invoice_declaration_match",
+            for table in ("gold.business_measure", "gold.business_pending", "gold.business_split",
+                      "silver.business_tax_setting", "silver.invoice_declaration_match",
                           "silver.urssaf_declaration_line", "silver.urssaf_declaration", "silver.invoice",
                           "silver.business_entity", "bronze.business_document"):
                 conn.execute(f"delete from {table}")
@@ -92,3 +93,33 @@ def test_bad_documents_fail_the_run_after_loading_the_rest(settings, folder):
     assert q(settings, "select count(*) from silver.invoice") == [(4,)]
     (status,) = q(settings, "select status from ops.pipeline_run where job = %s order by started_at desc limit 1", business.JOB)[0]
     assert status == "failed"
+
+
+SPLIT_SQL = ("select part, sum(amount) from gold.business_split where vat_mode = %s group by part")
+
+
+def test_split_without_vat_adds_up_to_what_was_billed(settings, folder):
+    business.run(settings)
+    got = dict(q(settings, SPLIT_SQL, "included"))
+    assert got == dict(q(settings, SPLIT_SQL, "on_top"))  # under the VAT threshold: no difference
+    assert got["vat_due"] == 0
+    assert sum(v for k, v in got.items() if k != "received") == Decimal("12000.00")
+    assert got["received"] == Decimal("10000.00")
+    assert (got["urssaf_paid"] > 0, got["urssaf_due"]) == (True, Decimal("516.00"))  # pending March at 25.8 %
+    # 12 000 x 66 % stays in the 0 % bracket: what was paid as versement liberatoire is owed back
+    assert got["income_tax_due"] == -got["income_tax_paid"]
+
+
+def test_split_with_vat_and_other_income(settings, folder):
+    (folder.parent / "business.yaml").write_text(
+        "businesses:\n- {alias: alex-freelance, person: alex, visibility: alex, folder: alex,\n"
+        "   vat_since: 2099-02-01, other_income: 50000}\n")
+    business.run(settings)
+    included, on_top = (dict(q(settings, SPLIT_SQL, mode)) for mode in ("included", "on_top"))
+    assert included["vat_due"] == Decimal("1166.66")  # 5 000 and 2 000 of work from February, VAT inside, rounded per invoice
+    assert on_top["vat_due"] == Decimal("1400.00")
+    assert sum(v for k, v in included.items() if k != "received") == Decimal("12000.00")
+    assert sum(v for k, v in on_top.items() if k != "received") == Decimal("13400.00")
+    # other income puts every business euro in the 30 % bracket: 30 % of 66 % of the receipts
+    total = on_top["income_tax_paid"] + on_top["income_tax_due"]
+    assert abs(total - Decimal("2376.00")) <= Decimal("0.05")

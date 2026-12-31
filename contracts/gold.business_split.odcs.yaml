@@ -1,0 +1,75 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: urn:platypod:finance:gold:business_split
+name: business_split
+version: 1.0.0
+status: active
+domain: finance
+dataProduct: business
+description:
+  purpose: Where each month of work goes - social charges, VAT, income tax and what is kept. An estimate.
+servers:
+- server: finance-pg
+  type: postgres
+  host: placeholder
+  port: 5432
+  database: finance
+  schema: gold
+schema:
+- name: business_split
+  physicalType: table
+  description: 'One row per business, month of work, VAT assumption and part: a snapshot, recomputed on every run.'
+  properties:
+  - name: entity
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Business alias.
+  - name: month
+    logicalType: date
+    physicalType: date
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Month of work (first day).
+  - name: vat_mode
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 3
+    description: 'included: VAT comes out of the invoiced amount; on_top: the client pays it in addition.'
+  - name: part
+    logicalType: string
+    physicalType: text
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 4
+    description: urssaf_paid, urssaf_due, vat_due, income_tax_paid, income_tax_due, kept or received.
+  - name: person
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Whose figures.
+  - name: owner
+    logicalType: string
+    physicalType: text
+    required: true
+    description: Visibility principal.
+  - name: amount
+    logicalType: number
+    physicalType: numeric(14,2)
+    required: true
+    description: 'Euros; income_tax_due is negative when more was paid than is due.'
+    classification: confidential
+  quality:
+  - type: sql
+    description: the parts of a month never add up to a negative bill
+    query: SELECT count(*) FROM (SELECT entity, month, vat_mode FROM gold.business_split WHERE part <> 'received' GROUP BY 1, 2, 3 HAVING sum(amount) < 0) t
+    mustBe: 0
+  - type: sql
+    description: only income tax and what is kept may be negative
+    query: SELECT count(*) FROM gold.business_split WHERE amount < 0 AND part NOT IN ('income_tax_due', 'kept')
+    mustBe: 0
